@@ -111,4 +111,4 @@ rebase 后只对自己未合入的功能分支 `--force-with-lease`，禁止 for
 
 开 PR 前过 `bun run verify` 与 `REVIEW.md`。默认开 PR，不直推、不合入 `master`，除非用户明确要求。
 本地 verify 绿不够——PR 相关检查须全绿（含 Windows 与镜像构建），不是任意一个 Actions job。红了修同一 PR，不要另开。
-CI 绿仍不得自行合入——合入权只在用户。
+CI 绿仍不得自行合入——合入权与 tag 推送权都只在用户（tag 推送即真实发布，见 `docs/releasing.md`）。

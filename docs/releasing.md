@@ -16,6 +16,10 @@ git tag v<x.y.z>
 git push origin v<x.y.z>
 ```
 
+**tag 必须打在 master 的合并提交上，由用户（owner）推送——agent/协作者不推 tag。**
+tag 推送即真实发布（npm 不可逆）；从功能分支 tag 等于把未 review 的代码直接发上 npm
+（版本一致性校验拦不住——分支上的 package.json 也是新版本号）。
+
 tag 推送触发 `.github/workflows/release.yml` 三个 job：
 
 1. **publish**（ubuntu）：**release notes 存在性检查（最先，publish 之前——publish 不可逆，忘带 notes 必须零副作用收场）** → `bun install --frozen-lockfile` → `bun test` → `bun run build` → 校验 tag 与 package.json 版本一致 → `npm publish`（Trusted Publishing，OIDC）。
