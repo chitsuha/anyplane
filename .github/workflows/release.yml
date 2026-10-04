@@ -5,7 +5,7 @@ on:
     tags: ['v*']
 
 permissions:
-  contents: write # release job 创建 GitHub Release（publish job 的 npm OIDC 不受此行影响）
+  contents: read # 默认只读；仅 release job 级提升到 write（最小授权）
   id-token: write # npm Trusted Publishing（OIDC 换短期凭证，仓库不存 npm token）
 
 env:
@@ -19,6 +19,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+
+      # notes 由 bump 提交人写（docs/release-notes/v<x.y.z>.md）。必须在 npm publish 之前查——
+      # publish 不可逆（同版本禁重发），先查才能保证「忘带 notes」零副作用收场
+      - name: 校验 release notes 存在
+        run: test -f "docs/release-notes/${GITHUB_REF_NAME}.md" || { echo "缺少 docs/release-notes/${GITHUB_REF_NAME}.md（bump 提交必须同 commit 带上）"; exit 1; }
 
       - uses: oven-sh/setup-bun@v2
 
@@ -69,11 +74,11 @@ jobs:
 
       - run: bun run build
 
-      # bun -e 跨 shell（pwsh/bash 语法分歧不进 run 步）
+      # bun -e 跨 shell（pwsh 会吞反引号与 ${}，inline JS 只用字符串拼接）
       - name: 校验 tag 与 package.json 版本一致
         env:
           TAG: ${{ github.ref_name }}
-        run: bun -e "const v=require('./package.json').version; if('v'+v!==process.env.TAG){console.error(`tag ${process.env.TAG} 与 package.json 版本 ${v} 不一致`);process.exit(1)}"
+        run: bun -e "const v=require('./package.json').version; if('v'+v!==process.env.TAG){console.error('tag '+process.env.TAG+' 与 package.json 版本 '+v+' 不一致');process.exit(1)}"
 
       - name: compile + pack
         run: bun scripts/build-binary.ts --target ${{ matrix.target }} --version ${{ github.ref_name }}
@@ -90,12 +95,10 @@ jobs:
     name: GitHub Release
     needs: [publish, binaries]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # 仅此 job 需要（gh release create）
     steps:
       - uses: actions/checkout@v5
-
-      # notes 由 bump 提交人写（docs/release-notes/v<x.y.z>.md），缺失即流水线失败
-      - name: 校验 release notes 存在
-        run: test -f "docs/release-notes/${GITHUB_REF_NAME}.md" || { echo "缺少 docs/release-notes/${GITHUB_REF_NAME}.md（bump 提交必须同 commit 带上）"; exit 1; }
 
       - uses: actions/download-artifact@v4
         with:
