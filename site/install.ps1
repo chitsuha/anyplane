@@ -67,7 +67,8 @@ try {
     $zip = Join-Path $tmp $zipName
     $sumsFile = Join-Path $tmp 'checksums.txt'
     # Mirror-first (Cloudflare edge, reliable from mainland networks), GitHub direct as
-    # fallback. On total failure print actionable guidance instead of the raw exception.
+    # fallback. 404 (= version does not exist) is reported distinctly from transport
+    # errors - telling users to get a proxy for a typo'd version is the wrong advice.
     $downloaded = $false
     foreach ($base in $bases) {
       Write-Host "[install] downloading $base/$zipName"
@@ -77,6 +78,13 @@ try {
         $downloaded = $true
         break
       } catch {
+        $status = 0
+        if ($_.Exception.Response) { $status = [int]$_.Exception.Response.StatusCode }
+        if ($status -eq 404) {
+          Write-Host "[install] ERROR: $zipName not found (HTTP 404) - does the version exist?" -ForegroundColor Red
+          Write-Host '        available versions: https://github.com/OneCuriousLearner/anyplane/releases'
+          exit 1
+        }
         Write-Host "[install] $base unreachable, trying next source..."
       }
     }

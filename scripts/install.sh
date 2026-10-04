@@ -53,11 +53,12 @@ else
   fi
 
   if command -v curl >/dev/null 2>&1; then
-    # 只卡建连不卡传输：--max-time 会把 40MB 的慢速健康下载（实测 34s+）腰斩，
-    # 然后回退到恰恰不可达的源（review 实测回归）
-    fetch() { curl -fsSL --connect-timeout 10 "$1" -o "$2"; }
+    # --connect-timeout 卡建连；--speed-time/--speed-limit 卡传输停滞（30s 内低于 10KB/s 判停滞）
+    # ——不卡总时长（40MB 慢速健康下载实测 34s+）；输出 http code 由调用方区分 404 与传输错误
+    fetch() { curl -sSL --connect-timeout 10 --speed-time 30 --speed-limit 10000 -w '%{http_code}' "$1" -o "$2" 2>/dev/null; }
   elif command -v wget >/dev/null 2>&1; then
-    fetch() { wget -q -T 30 "$1" -O "$2"; }
+    # wget 拿不到便捷 http code：-T 已是单网络操作超时（含停滞），失败一律按传输错误处理
+    fetch() { wget -q -T 30 "$1" -O "$2" && echo 200 || echo 000; }
   else
     die "need curl or wget to download."
   fi
@@ -66,11 +67,26 @@ else
   ok=0
   for base in $BASES; do
     echo "[install] downloading $base/$PKG_NAME"
-    if fetch "$base/$PKG_NAME" "$tmp/pkg.tar.gz" && fetch "$base/checksums.txt" "$tmp/checksums.txt"; then
+    code="$(fetch "$base/$PKG_NAME" "$tmp/pkg.tar.gz")"
+    if [ "$code" = 404 ]; then
+      echo "[install] ERROR: $PKG_NAME not found (HTTP 404) - does the version exist?" >&2
+      echo '        available versions: https://github.com/OneCuriousLearner/anyplane/releases' >&2
+      exit 1
+    fi
+    if [ "$code" != 200 ]; then
+      echo "[install] $base unreachable (http $code), trying next source..."
+      continue
+    fi
+    code="$(fetch "$base/checksums.txt" "$tmp/checksums.txt")"
+    if [ "$code" = 404 ]; then
+      echo '[install] ERROR: checksums.txt not found (HTTP 404) - release layout changed?' >&2
+      exit 1
+    fi
+    if [ "$code" = 200 ]; then
       ok=1
       break
     fi
-    echo "[install] $base unreachable, trying next source..."
+    echo "[install] $base checksums unreachable (http $code), trying next source..."
   done
   if [ "$ok" != 1 ]; then
     echo '[install] ERROR: download failed (all sources unreachable).' >&2

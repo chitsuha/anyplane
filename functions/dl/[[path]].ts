@@ -13,7 +13,8 @@ interface PagesContext {
 
 function passthroughHeaders(upstream: Response, cacheTtl: number): Headers {
   const h = new Headers()
-  for (const k of ['content-type', 'content-length', 'etag', 'last-modified']) {
+  // content-disposition 必须透传：GitHub 资产带 attachment——丢了浏览器手直下会内联渲染原始字节
+  for (const k of ['content-type', 'content-length', 'content-disposition', 'etag', 'last-modified']) {
     const v = upstream.headers.get(k)
     if (v) h.set(k, v)
   }
@@ -30,10 +31,14 @@ export async function onRequest(ctx: PagesContext): Promise<Response> {
   const mapped = mapDlPath(segments)
   if (!mapped) return new Response('not found', { status: 404 })
 
-  const init: RequestInit = {
-    headers: { 'User-Agent': 'anyplane-dl-mirror (+https://anyplane.run)' },
-    redirect: 'follow',
-  }
+  const headers: Record<string, string> = { 'User-Agent': 'anyplane-dl-mirror (+https://anyplane.run)' }
+  // 条件请求转发：我们透传了 etag/last-modified，就得兑现 revalidation 语义（304 免重传）
+  const inm = ctx.request.headers.get('if-none-match')
+  if (inm) headers['If-None-Match'] = inm
+  const ims = ctx.request.headers.get('if-modified-since')
+  if (ims) headers['If-Modified-Since'] = ims
+
+  const init: RequestInit = { headers, redirect: 'follow' }
   // cf 是 Cloudflare 的边缘缓存扩展字段，标准 RequestInit 类型没有，收窄断言挂上
   ;(init as { cf?: unknown }).cf = { cacheTtl: mapped.cacheTtl, cacheEverything: true }
 
@@ -42,6 +47,9 @@ export async function onRequest(ctx: PagesContext): Promise<Response> {
     upstream = await fetch(mapped.upstream, init)
   } catch {
     return new Response('upstream unreachable', { status: 502 })
+  }
+  if (upstream.status === 304) {
+    return new Response(null, { status: 304, headers: passthroughHeaders(upstream, mapped.cacheTtl) })
   }
   if (upstream.status === 404) return new Response('not found', { status: 404 })
   if (!upstream.ok) return new Response(`upstream error: ${upstream.status}`, { status: 502 })
