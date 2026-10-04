@@ -37,6 +37,15 @@ tag 推送触发 `.github/workflows/release.yml` 三个 job：
 
 Release 附件的 `checksums.txt` 与二进制同处一个 Release：防传输损坏，**不防供应链篡改**——信任模型与 npm 渠道同级（能推 tag 的人 = 能发布的人，见下节）。二进制未做代码签名（TODO），Windows 首装的一次 SmartScreen 提示属预期。
 
+## 镜像层（anyplane.run）
+
+`anyplane.run/dl` 是 Cloudflare Pages Functions 对 GitHub Releases 的实时反代（源码在仓库 `functions/dl/`，随正常 PR review 合入，部署走 Pages Git 集成——与官网同一项目）。定位：
+
+- **GitHub Release 仍是唯一正本**——镜像不持有第二份事实，只是读取代理；serve 的字节经安装脚本同一套 SHA256 校验。
+- **白名单即安全边界**：只代理本仓 Release 命名空间内固定形态的资产 + `checksums.txt` + `api/latest`，其余路径一律 404，防域名被当开放代理。
+- 信任链：我们的 CI → 我们的 Cloudflare 账号 → 用户，与 GitHub 托管同级；安装脚本本体自托管在 `anyplane.run`（`site/` 静态资产，仓库单源），jsDelivr（`.../site/install.*` 路径）为同内容备用渠道。
+- 回退语义：消费方（install 脚本、updateCheck）全部镜像优先、GitHub 直连兜底——镜像层整体故障不会比没有镜像时更差。
+
 ## 谁能发布：默认只有仓库 owner
 
 npm 包 `anyplane` 的发布入口只有两个，外人默认都走不通：
