@@ -79,6 +79,8 @@ const build = spawnSync(
     './.staging/asset/web',
     '--no-compile-autoload-dotenv',
     '--no-compile-autoload-bunfig',
+    '--windows-icon',
+    'packaging/anyplane.ico',
     '--define',
     `__ANYPLANE_VERSION__="${version}"`,
     `--target=${target}`,

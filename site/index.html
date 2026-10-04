@@ -114,7 +114,14 @@
     background: rgba(0,0,0,.42); border: 1px solid rgba(255,255,255,.16); border-radius: 999px;
     padding: .5rem .5rem .5rem 1rem;
     backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    /* 命令+按钮整体 ≤75vw（全平台统一；桌面通常天然放得下），放不下时命令单行省略 */
+    max-width: 75vw;
   }
+  .cmd #herocmd {
+    min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left;
+  }
+  /* 复制按钮文字永不折行（避免「复\n制」），也不被命令挤压 */
+  .cmd .copy { white-space: nowrap; flex-shrink: 0; }
   .cmd .dollar { color: rgba(255,255,255,.45); }
   .copy {
     font: 600 .68rem var(--mono); letter-spacing: .08em; color: #111;
@@ -275,6 +282,8 @@
   .step h3 { font: 700 1.05rem var(--display); margin-bottom: .9rem; }
   .step pre {
     font: .82rem/1.9 var(--mono); color: var(--dim); white-space: pre-wrap;
+    /* URL/长 token 无空格可断时会溢出视口——允许任意位置断行 */
+    overflow-wrap: anywhere;
   }
   .step pre .c { color: var(--faint); }
   .req { margin-top: 1.4rem; font: .78rem var(--mono); color: var(--faint); }
@@ -353,7 +362,7 @@
     </picture>
     <div class="center">
       <h1 data-i18n="h1">Run your agents,<br><em>on any plane.</em></h1>
-      <span class="cmd"><span class="dollar">$</span> bunx anyplane
+      <span class="cmd"><span class="dollar">$</span> <span id="herocmd">curl -fsSL https://cdn.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/scripts/install.sh | sh</span>
         <button class="copy" id="copy" type="button" data-i18n="copy">COPY</button>
       </span>
     </div>
@@ -427,10 +436,14 @@
       <div class="steps">
         <div class="step">
           <h3 data-i18n="step1.h">Run it</h3>
-          <pre data-i18n="step1.pre"><span class="c"># one command, front-end prebuilt (via bunx)</span>
-bunx anyplane
-<span class="c"># bunx caches the first download — refresh with:</span>
-bunx anyplane@latest</pre>
+          <pre data-i18n="step1.pre"><span class="c"># native install — no Bun/Node needed</span>
+<span class="c"># Windows (PowerShell):</span>
+irm https://cdn.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/scripts/install.ps1 | iex
+<span class="c"># Linux:</span>
+curl -fsSL https://cdn.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/scripts/install.sh | sh
+<span class="c"># or via package manager:</span>
+bunx anyplane   <span class="c"># requires Bun ≥ 1.4.0</span>
+npx anyplane    <span class="c"># will guide you through installing Bun if missing</span></pre>
         </div>
         <div class="step">
           <h3 data-i18n="step2.h">Configure (optional)</h3>
@@ -439,7 +452,7 @@ bunx anyplane@latest</pre>
 <span class="c"># LAN access always requires a token.</span></pre>
         </div>
       </div>
-      <p class="req" data-i18n="req">REQUIRES — Bun ≥ 1.4.0 · claude and/or codex CLI on PATH, logged in</p>
+      <p class="req" data-i18n="req">REQUIRES — claude and/or codex CLI on PATH, logged in · Bun ≥ 1.4.0 only for the bunx channel</p>
     </div>
   </section>
 </main>
@@ -485,10 +498,10 @@ bunx anyplane@latest</pre>
       'm4': 'VAPID (RFC 8292) and aes128gcm payloads (RFC 8291) implemented in-house — no push SDK, no third party reading your approvals.',
       'sec.takeoff': 'TAKEOFF',
       'step1.h': 'Run it',
-      'step1.pre': '<span class="c"># one command, front-end prebuilt (via bunx)</span>\nbunx anyplane\n<span class="c"># bunx caches the first download — refresh with:</span>\nbunx anyplane@latest',
+      'step1.pre': '<span class="c"># native install — no Bun/Node needed</span>\n<span class="c"># Windows (PowerShell):</span>\nirm https://cdn.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/scripts/install.ps1 | iex\n<span class="c"># Linux:</span>\ncurl -fsSL https://cdn.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/scripts/install.sh | sh\n<span class="c"># or via package manager:</span>\nbunx anyplane   <span class="c"># requires Bun ≥ 1.4.0</span>\nnpx anyplane    <span class="c"># will guide you through installing Bun if missing</span>',
       'step2.h': 'Configure (optional)',
       'step2.pre': '<span class="c"># ~/.anyplane/config.json</span>\n{ "host": "0.0.0.0", "authToken": "&lt;openssl rand -hex 32&gt;" }\n<span class="c"># LAN access always requires a token.</span>',
-      'req': 'REQUIRES — Bun ≥ 1.4.0 · claude and/or codex CLI on PATH, logged in',
+      'req': 'REQUIRES — claude and/or codex CLI on PATH, logged in · Bun ≥ 1.4.0 only for the bunx channel',
       'footer': 'MIT · FORMERLY CC-REMOTE',
     },
     'zh-CN': {
@@ -518,10 +531,10 @@ bunx anyplane@latest</pre>
       'm4': 'VAPID（RFC 8292）与 aes128gcm 载荷（RFC 8291）全部自实现——不用推送 SDK，没有第三方读得到你的审批。',
       'sec.takeoff': '起飞',
       'step1.h': '跑起来',
-      'step1.pre': '<span class="c"># 一条命令，前端已预构建（经 bunx）</span>\nbunx anyplane\n<span class="c"># bunx 会缓存第一次下载，刷新用：</span>\nbunx anyplane@latest',
+      'step1.pre': '<span class="c"># 原生安装——不需要 Bun/Node</span>\n<span class="c"># Windows（PowerShell）：</span>\nirm https://cdn.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/scripts/install.ps1 | iex\n<span class="c"># Linux：</span>\ncurl -fsSL https://cdn.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/scripts/install.sh | sh\n<span class="c"># 或经包管理器：</span>\nbunx anyplane   <span class="c"># 需要 Bun ≥ 1.4.0</span>\nnpx anyplane    <span class="c"># 缺 Bun 时会引导安装</span>',
       'step2.h': '配置（可选）',
       'step2.pre': '<span class="c"># ~/.anyplane/config.json</span>\n{ "host": "0.0.0.0", "authToken": "&lt;openssl rand -hex 32&gt;" }\n<span class="c"># 局域网访问必须配置 token。</span>',
-      'req': '运行要求 — Bun ≥ 1.4.0 · PATH 中有已登录的 claude 和/或 codex CLI',
+      'req': '运行要求 — PATH 中有已登录的 claude 和/或 codex CLI · Bun ≥ 1.4.0 仅 bunx 渠道需要',
       'footer': 'MIT · 前身 CC-REMOTE',
     },
     'zh-TW': {
@@ -551,10 +564,10 @@ bunx anyplane@latest</pre>
       'm4': 'VAPID（RFC 8292）與 aes128gcm 酬載（RFC 8291）全部自行實作——不用推播 SDK，沒有第三方讀得到你的審批。',
       'sec.takeoff': '起飛',
       'step1.h': '跑起來',
-      'step1.pre': '<span class="c"># 一條指令，前端已預建置（經 bunx）</span>\nbunx anyplane\n<span class="c"># bunx 會快取第一次下載，刷新用：</span>\nbunx anyplane@latest',
+      'step1.pre': '<span class="c"># 原生安裝——不需要 Bun/Node</span>\n<span class="c"># Windows（PowerShell）：</span>\nirm https://cdn.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/scripts/install.ps1 | iex\n<span class="c"># Linux：</span>\ncurl -fsSL https://cdn.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/scripts/install.sh | sh\n<span class="c"># 或經套件管理器：</span>\nbunx anyplane   <span class="c"># 需要 Bun ≥ 1.4.0</span>\nnpx anyplane    <span class="c"># 缺 Bun 時會引導安裝</span>',
       'step2.h': '設定（可選）',
       'step2.pre': '<span class="c"># ~/.anyplane/config.json</span>\n{ "host": "0.0.0.0", "authToken": "&lt;openssl rand -hex 32&gt;" }\n<span class="c"># 區網存取必須設定 token。</span>',
-      'req': '執行需求 — Bun ≥ 1.4.0 · PATH 中有已登入的 claude 和/或 codex CLI',
+      'req': '執行需求 — PATH 中有已登入的 claude 和/或 codex CLI · Bun ≥ 1.4.0 僅 bunx 管道需要',
       'footer': 'MIT · 前身 CC-REMOTE',
     },
   };
@@ -837,16 +850,20 @@ bunx anyplane@latest</pre>
     }
   });
 
+  // ---------- 安装命令：按平台给原生一行命令（无 JS 时 hero 回落为 POSIX 形态） ----------
+  const INSTALL_CMD = navigator.userAgent.includes('Windows')
+    ? 'irm https://cdn.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/scripts/install.ps1 | iex'
+    : 'curl -fsSL https://cdn.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/scripts/install.sh | sh';
+  document.getElementById('herocmd').textContent = INSTALL_CMD;
+
   // ---------- 复制安装命令 ----------
   const btn = document.getElementById('copy');
   btn.addEventListener('click', async () => {
     try {
-      await navigator.clipboard.writeText('bunx anyplane');
+      await navigator.clipboard.writeText(INSTALL_CMD);
       btn.textContent = I18N[lang]['copied'];
       setTimeout(() => (btn.textContent = I18N[lang]['copy']), 1400);
-    } catch {
-      btn.textContent = 'bunx anyplane';
-    }
+    } catch { /* 剪贴板不可用时保持原样，命令本身就在按钮旁边 */ }
   });
 </script>
 </body>

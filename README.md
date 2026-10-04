@@ -39,17 +39,34 @@ AnyPlane does not patch or wrap the official CLIs. The server drives each vendor
 
 ## Quick start
 
-You need **Bun ≥ 1.4.0** and a logged-in official `claude` CLI on your PATH. The Codex backend additionally needs `codex` CLI ≥ 0.147.
+Prerequisite: a logged-in official `claude` CLI on your PATH (the Codex backend additionally needs `codex` CLI ≥ 0.147). No Bun/Node needed for the native install:
+
+**Windows** (PowerShell):
+
+```powershell
+irm https://cdn.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/scripts/install.ps1 | iex
+```
+
+**Linux:**
+
+```bash
+curl -fsSL https://cdn.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/scripts/install.sh | sh
+```
+
+The installer downloads a single self-contained binary (Bun runtime + prebuilt frontend embedded), verifies its SHA256, adds it to your user PATH, and — on Windows — creates Start Menu/desktop shortcuts (double-click to launch). Linux: add `--service` to also register a systemd user unit (autostart on login). Then open a **new terminal** and run `anyplane` — the server starts on <http://localhost:7480> and opens your default browser. Pass `--no-open` (or `ANYPLANE_NO_OPEN=1`) to skip. Config and runtime data live in `~/.anyplane/`.
+
+**Update = re-run the same one-liner** (`anyplane` also tells you when a newer release exists). The binary is unsigned for now — one SmartScreen prompt on first launch is expected (signing is a TODO). macOS is not published yet (TODO).
+
+<details>
+<summary>Alternative channels: bunx / npm / source</summary>
+
+With **Bun ≥ 1.4.0** you can skip installing entirely:
 
 ```bash
 bunx anyplane
 ```
 
-The server starts on <http://localhost:7480> and opens your default browser. Pass `--no-open` (or `ANYPLANE_NO_OPEN=1`) to skip. The frontend ships prebuilt in the npm package — no clone, no build step. Config and runtime data live in `~/.anyplane/`.
-
-`bunx` / `npx` cache the first download. If startup doesn't match the latest npm version, refresh with `bunx anyplane@latest` (or `npx anyplane@latest`). Global installs: `npm i -g anyplane@latest`.
-
-Don't have Bun? `npm i -g anyplane` and `npx anyplane` work too — they'll tell you how to install Bun if it's missing.
+`bunx` / `npx` cache the first download — refresh with `bunx anyplane@latest` (or `npx anyplane@latest`). Global installs: `npm i -g anyplane@latest`. Don't have Bun? `npm i -g anyplane` and `npx anyplane` work too — they'll tell you how to install Bun if it's missing.
 
 Running from source (Bun only — do not use npm / yarn / pnpm):
 
@@ -58,6 +75,8 @@ bun install
 bun run build && bun run start   # production
 bun run dev                      # server + Vite HMR
 ```
+
+</details>
 
 ### Docker
 
