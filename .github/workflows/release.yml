@@ -116,3 +116,44 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file "docs/release-notes/${GITHUB_REF_NAME}.md" --latest dist/*
+
+      # jsDelivr @master 缓存 ~12h：purge 让 install 脚本的用户命令立刻拿到最新版（失败不阻塞发版）
+      - name: purge jsDelivr cache（install 脚本）
+        run: |
+          curl -fsS "https://purge.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/scripts/install.ps1" || echo "::warning::purge install.ps1 失败（12h 后自然过期）"
+          curl -fsS "https://purge.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/scripts/install.sh" || echo "::warning::purge install.sh 失败（12h 后自然过期）"
+
+  # 发布后验证（告警非闸门——Release 已公开）：双平台用 tag 内的安装脚本对真实 Release
+  # 走完整下载+校验+安装+版本断言。注意测的是 checkout 出的脚本而非 jsDelivr（缓存与
+  # 「脚本×产物兼容性」才是每次发版要回归的面）。
+  verify-installers:
+    name: verify installer (${{ matrix.os }})
+    needs: [release]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: install.sh 真实安装（latest 别名 → 刚发布的 Release）
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          set -e
+          sh scripts/install.sh
+          "$HOME/.local/bin/anyplane" version | grep "${GITHUB_REF_NAME#v}"
+          # --service 降级路径：runner 通常无用户总线，必须优雅提示而非失败
+          sh scripts/install.sh --service
+
+      - name: install.ps1 真实安装（显式 powershell 5.1——兼容风险面所在）
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        env:
+          TAGVER: ${{ github.ref_name }}
+        run: |
+          powershell -NoProfile -File scripts\install.ps1
+          $ver = & "$env:LOCALAPPDATA\Programs\anyplane\anyplane.exe" version
+          if ($ver -notmatch [regex]::Escape($env:TAGVER.TrimStart('v'))) { throw "version 断言失败: $ver" }
+          if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\AnyPlane.lnk")) { throw '开始菜单快捷方式缺失' }
+          Write-Host "verify ok: $ver"

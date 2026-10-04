@@ -1,7 +1,7 @@
 # 原生分发渠道实施方案（2026-10-04）
 
-> 状态：**进行中**。已落地 PR 清单与当前状态见文末，每合入一棒更新一次。
-> 空上下文接手入口：先读本文「决策」与「实测结论」，再按「PR 拆解」找当前棒的上下文。
+> 状态：**已完成**（2026-10-04 当日四棒 + 演练全落地）。本文归档为历史档案，不再更新；
+> 长期规则以 releasing.md / configuration.md / release-notes/README.md 为准。
 
 ## 背景
 
@@ -28,8 +28,9 @@ anyplane 只能通过 `bunx anyplane` / `npx anyplane` 运行，要求预装 Bun
 - **PR-1 代码适配**（pkgRoot/版本注入/updateCheck 分流/接管 standalone 识别/build-binary+smoke 脚本）——✅ 已合入（#109，含一轮 review 修复：宿主×target 校验、smoke HOME 隔离、checksums 分 target、darwin 提示、接管 argv 对称）。
 - **PR-2 CI**：release.yml 加 binaries 矩阵（钉 Bun 1.4.0）+ release job（notes 文件 fail fast + gh release create + checksums 聚合）——✅ 已合入（#110，含一轮 review 修复：notes 闸前移 publish job 首步、权限最小化 workflow 级 read + release job 级 write、bun -e 去模板字符串兼容 pwsh）。
 - **PR-3 安装脚本**：install.ps1 / install.sh + packaging/anyplane.ico + README 双语与 site/index.html 安装入口（原生优先，bunx 备选）——✅ 已合入（#111，含 review 修复：ETXTBSY 改 mv、--service 无条件 restart、空 PATH 守卫、CI 补 --include ico、exe 内嵌 --windows-icon）。
-- **PR-4 文档收口**：docs/release-notes/ 约定、releasing.md 重写（自动 Release + bump 义务 + 钉版分工 + checksums 信任边界）、configuration.md 原生渠道小节、AGENTS.md 指针。
-- **首次端到端演练**：PR-4 合入后用下一个真实版本（预计 v0.4.0）走完整链路（bump 带 notes → tag → 自动 Release → 干净机器跑 install 脚本）；不用测试 tag，避免 npm 空发。
+- **PR-4 文档收口**：docs/release-notes/ 约定、releasing.md 重写（自动 Release + bump 义务 + 钉版分工 + checksums 信任边界）、configuration.md 原生渠道小节、AGENTS.md 指针——✅ 已合入（#112，含 release-notes 机制重写：语义词汇表 + 升级指南节 + 撰写工作流）。
+- **首次端到端演练**：✅ 已完成（v0.3.1 首轮 linux 腿炸 `--windows-icon` 跨平台误用 → #115 修正；v0.3.2 全链路绿 + Release 5 附件 + 本机真实下载安装 + native 更新提醒实测；演练再炸 `Get-FileHash` 不可假设 → #116 改纯 .NET）。制度化收尾：#117 verify-installers 发布后验证 job（双平台对真实 Release 跑安装脚本，每次发版自动回归）+ jsDelivr purge。下版本（v0.4.0）起发版即全自动验证。
+- plan 文档至此归档为历史（2026-10-04 当日完结）；长期规则已提炼进 releasing.md / configuration.md / release-notes/README.md。
 
 ## 不做清单（TODO）
 

@@ -20,7 +20,8 @@ tag 推送触发 `.github/workflows/release.yml` 三个 job：
 
 1. **publish**（ubuntu）：**release notes 存在性检查（最先，publish 之前——publish 不可逆，忘带 notes 必须零副作用收场）** → `bun install --frozen-lockfile` → `bun test` → `bun run build` → 校验 tag 与 package.json 版本一致 → `npm publish`（Trusted Publishing，OIDC）。
 2. **binaries**（windows/ubuntu 矩阵，**钉 Bun 1.4.0**）：build → `build-binary.ts`（compile + 打包 zip/tar.gz + 图标 + checksums）→ `smoke-binary.ts`（version 注入 + 嵌入前端托管断言）→ 上传 artifact。
-3. **release**（`needs: [publish, binaries]`，双成功才执行——npm 失败不留半吊子 Release）：聚合各平台 checksums 为一份 → `gh release create --notes-file docs/release-notes/v<x.y.z>.md --latest <双平台包+别名+checksums>`。
+3. **release**（`needs: [publish, binaries]`，双成功才执行——npm 失败不留半吊子 Release）：聚合各平台 checksums 为一份 → `gh release create --notes-file docs/release-notes/v<x.y.z>.md --latest <双平台包+别名+checksums>` → purge jsDelivr 上 install 脚本的缓存（失败仅告警）。
+4. **verify-installers**（`needs: [release]`，**告警非闸门**——Release 已公开）：windows/ubuntu 双腿用 tag 内的安装脚本对真实 Release 走完整下载 + SHA256 + 安装 + 版本断言（Windows 腿显式跑 PowerShell 5.1——兼容风险面所在；Linux 腿顺带验证 `--service` 在无用户总线环境的优雅降级）。失败 = 发版后告警，人工按「已踩过的坑」流程处置。
 
 **绝不绕过 CI 手动 `npm publish`**——除非 CI 本身坏了（此时先修 CI）。等这次 job 打出 `+ anyplane@x.y.z` 再往下走。
 
