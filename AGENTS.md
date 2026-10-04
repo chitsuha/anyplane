@@ -99,7 +99,7 @@ web 测试按问题选层，别只会写纯函数：
 
 **协议正本优先**：claude 看 `@anthropic-ai/claude-agent-sdk` 的 `sdk.d.ts`；codex 看 `codex app-server generate-ts --experimental`。本地镜像 `docs/claude-code/`、`docs/codex/`（`bun run docs:claude` / `docs:codex`，gitignore）。
 
-文档地图 `docs/README.md`。改配置/网关同步 `docs/configuration.md` 与 `docs/gateway.md`。发版见 `docs/releasing.md`：tag 必须与根 package.json 版本同步。
+文档地图 `docs/README.md`。改配置/网关同步 `docs/configuration.md` 与 `docs/gateway.md`。发版见 `docs/releasing.md`：tag 必须与根 package.json 版本同步；版本 bump 提交必须同 commit 带 `docs/release-notes/v<x.y.z>.md`（CI 在 npm publish 前 fail fast）。
 
 多 PR 特性的实施方案/plan 文档统一放 `docs/plans/`——供空上下文的 agent 接手背景；功能合入后若方案仍有长期参考价值，收尾时提炼进对应主题文档，plan 文档本身保留作历史。
 

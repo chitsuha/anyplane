@@ -9,7 +9,8 @@
 | [configuration.md](configuration.md) | 配置全集：配置项、审批规则引擎、推送 webhook、日志、e2e 自定义模型、平台注意事项（README 只保留常用项） |
 | [gateway.md](gateway.md) | 域名访问（80/443 网关）与远程容器部署 |
 | [public-access.md](public-access.md) | 公网接入三套免 VPS 配方（Tailscale funnel / CF Tunnel / IPv6+DDNS）与安全红线 |
-| [releasing.md](releasing.md) | 发版流程与 npm 发布权限模型 |
+| [releasing.md](releasing.md) | 发版流程（CI 自动 Release + 双平台二进制）与发布权限模型 |
+| [release-notes/](release-notes/) | 每版本详版 Release notes（CI `--notes-file` 消费；版本 bump 提交必须同 commit 带上，缺失流水线失败） |
 | [drift.md](drift.md) | 协议漂移周报（issue）的评估结论与代办归档，长期维护 |
 | [complexity-baseline.md](complexity-baseline.md) | 巨石文件/神组件的定性裁决基线与裁决日志（倒序，长期维护），配套 `scripts/complexity-report.ts` 定量探测与周三 CI 周报 |
 | [ROADMAP.md](ROADMAP.md) | **只留未来时**：待排期方向、决策依据、明确不做的记录 |

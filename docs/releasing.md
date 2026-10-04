@@ -8,17 +8,33 @@ master 有分支保护：功能先进 PR，**等 PR 的 CI 绿再合入**。然�
 
 ```bash
 # 1. 改根 package.json 的 version（0.x 阶段：功能 = minor，修复 = patch）
-# 2. git commit（版本号 + 本文版本史）
-# 3. PR 合入 master
+# 2. 写 docs/release-notes/v<x.y.z>.md（详版 Release notes，写法见该目录 README；
+#    CI 强校验，缺失则流水线失败）
+# 3. git commit（版本号 + notes 文件 + 本文版本史一行）
+# 4. PR 合入 master
 git tag v<x.y.z>
 git push origin v<x.y.z>
 ```
 
-tag 推送触发 `.github/workflows/release.yml`：`bun install --frozen-lockfile` → `bun test` → `bun run build` → **校验 tag 与 package.json 版本一致** → `npm publish`（Trusted Publishing，OIDC）。
+tag 推送触发 `.github/workflows/release.yml` 三个 job：
+
+1. **publish**（ubuntu）：**release notes 存在性检查（最先，publish 之前——publish 不可逆，忘带 notes 必须零副作用收场）** → `bun install --frozen-lockfile` → `bun test` → `bun run build` → 校验 tag 与 package.json 版本一致 → `npm publish`（Trusted Publishing，OIDC）。
+2. **binaries**（windows/ubuntu 矩阵，**钉 Bun 1.4.0**）：build → `build-binary.ts`（compile + 打包 zip/tar.gz + 图标 + checksums）→ `smoke-binary.ts`（version 注入 + 嵌入前端托管断言）→ 上传 artifact。
+3. **release**（`needs: [publish, binaries]`，双成功才执行——npm 失败不留半吊子 Release）：聚合各平台 checksums 为一份 → `gh release create --notes-file docs/release-notes/v<x.y.z>.md --latest <双平台包+别名+checksums>`。
 
 **绝不绕过 CI 手动 `npm publish`**——除非 CI 本身坏了（此时先修 CI）。等这次 job 打出 `+ anyplane@x.y.z` 再往下走。
 
-**tag 不会自动生成 GitHub Release。** npm 发布成功后补一条（`gh release create` 或网页），标 Latest，写用户能看懂的说明，不要只丢 commit 列表。
+**GitHub Release 由 CI 自动创建**（v0.4.0 起），notes 取自 bump 提交带入的 `docs/release-notes/v<x.y.z>.md`。要修订已发布 Release 的 notes 直接在网页编辑，不要删了重建（二进制附件重建成本高）。
+
+## Bun 版本钉法（分渠道）
+
+- **binaries job 钉 1.4.0**：`bun build --compile` 产物内嵌的 Bun 运行时 = 构建机版本，钉住才可复现，也防上游 compile 行为漂移弄坏发版链路。与本地开发基线一致（`engines.bun >= 1.4.0`）——**后续更新 bun 版本时再议**。
+- **publish job 与 ci.yml 不钉**：跟随 `engines.bun` 解析最新稳定版，兼任上游破坏性变更的哨兵（npm 渠道本就跑在用户自己的 Bun 上）。
+- 钉的版本必须是**真实发布过**的版本（见下方 1.3.15 钉版 404 事故）。
+
+## 二进制附件的信任边界
+
+Release 附件的 `checksums.txt` 与二进制同处一个 Release：防传输损坏，**不防供应链篡改**——信任模型与 npm 渠道同级（能推 tag 的人 = 能发布的人，见下节）。二进制未做代码签名（TODO），Windows 首装的一次 SmartScreen 提示属预期。
 
 ## 谁能发布：默认只有仓库 owner
 
@@ -35,6 +51,7 @@ npm 包 `anyplane` 的发布入口只有两个，外人默认都走不通：
 - **fork 无法冒名发布**：fork 的 Actions 里 OIDC token 的 `repository` claim 是 fork 名，npm 直接拒绝。
 - **仓库里没有任何 npm token**（无 `NPM_TOKEN` secret），泄露面收敛为 GitHub 写权限本身。
 - master 分支保护要求 PR 合并；owner（admin）可 bypass，所以 owner 直推有效，协作者不行。
+- workflow 权限最小化：默认 `contents: read`，仅 release job 级 `contents: write`（建 GitHub Release 需要）；publish/binaries job 持只读 token。
 
 若要多人共管，两个维度都要加人：GitHub collaborator（推 tag）+ npm org member（手动 publish 兜底）。
 可选再加一道闸：给 release job 配 GitHub Environment（required reviewers），发布前需人工批准。
