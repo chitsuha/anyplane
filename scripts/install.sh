@@ -46,27 +46,34 @@ if [ -n "$ARCHIVE" ]; then
 else
   if [ "$VERSION" = "latest" ]; then
     PKG_NAME=anyplane-linux-x64.tar.gz
-    BASE='https://github.com/OneCuriousLearner/anyplane/releases/latest/download'
+    BASES="https://anyplane.run/dl https://github.com/OneCuriousLearner/anyplane/releases/latest/download"
   else
     PKG_NAME="anyplane-v$VERSION-linux-x64.tar.gz"
-    BASE="https://github.com/OneCuriousLearner/anyplane/releases/download/v$VERSION"
+    BASES="https://anyplane.run/dl/v$VERSION https://github.com/OneCuriousLearner/anyplane/releases/download/v$VERSION"
   fi
 
   if command -v curl >/dev/null 2>&1; then
-    fetch() { curl -fsSL "$1" -o "$2"; }
+    fetch() { curl -fsSL --max-time 30 "$1" -o "$2"; }
   elif command -v wget >/dev/null 2>&1; then
-    fetch() { wget -q "$1" -O "$2"; }
+    fetch() { wget -q -T 30 "$1" -O "$2"; }
   else
     die "need curl or wget to download."
   fi
 
-  echo "[install] downloading $BASE/$PKG_NAME"
-  # Direct GitHub access is unreliable from some networks——失败时给人话而非 curl 原始报错
-  if ! fetch "$BASE/$PKG_NAME" "$tmp/pkg.tar.gz" || ! fetch "$BASE/checksums.txt" "$tmp/checksums.txt"; then
-    echo '[install] ERROR: download failed (cannot reach GitHub Releases).' >&2
+  # Mirror-first (Cloudflare edge, reliable from mainland networks), GitHub direct as fallback
+  ok=0
+  for base in $BASES; do
+    echo "[install] downloading $base/$PKG_NAME"
+    if fetch "$base/$PKG_NAME" "$tmp/pkg.tar.gz" && fetch "$base/checksums.txt" "$tmp/checksums.txt"; then
+      ok=1
+      break
+    fi
+    echo "[install] $base unreachable, trying next source..."
+  done
+  if [ "$ok" != 1 ]; then
+    echo '[install] ERROR: download failed (all sources unreachable).' >&2
     echo '        Direct GitHub access is unreliable from some networks (e.g. mainland China):' >&2
     echo '        retry with a proxy/accelerator, or download manually and install offline' >&2
-    echo '        (a mirror channel is planned):' >&2
     echo '        https://github.com/OneCuriousLearner/anyplane/releases/latest' >&2
     echo '        Offline install: install.sh --archive <path-to-downloaded-tar.gz>' >&2
     exit 1

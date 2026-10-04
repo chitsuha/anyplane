@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import {
   checkForUpdate,
+  fetchNativeLatest,
   isNewerRelease,
   parseSemver,
   shouldSkipUpdateCheck,
@@ -47,6 +48,32 @@ describe('updateHint', () => {
     expect(mac).toContain('releases/latest')
     expect(mac).not.toContain('install.sh')
     expect(mac).not.toContain('bunx')
+  })
+})
+
+describe('fetchNativeLatest（镜像优先）', () => {
+  test('镜像命中则直连不被调用', async () => {
+    const calls: string[] = []
+    const v = await fetchNativeLatest(1000, async (url) => {
+      calls.push(url)
+      return '0.3.2'
+    })
+    expect(v).toBe('0.3.2')
+    expect(calls).toEqual(['https://anyplane.run/dl/api/latest'])
+  })
+
+  test('镜像失败回退 GitHub 直连；全灭返回 null', async () => {
+    const calls: string[] = []
+    const v = await fetchNativeLatest(1000, async (url) => {
+      calls.push(url)
+      return url.includes('anyplane.run') ? null : '0.3.2'
+    })
+    expect(v).toBe('0.3.2')
+    expect(calls).toEqual([
+      'https://anyplane.run/dl/api/latest',
+      'https://api.github.com/repos/OneCuriousLearner/anyplane/releases/latest',
+    ])
+    expect(await fetchNativeLatest(1000, async () => null)).toBeNull()
   })
 })
 
