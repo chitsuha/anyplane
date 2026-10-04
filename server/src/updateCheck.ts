@@ -15,7 +15,7 @@ const FETCH_MS = 1500
 const CHECK_EVERY_MS = 6 * 60 * 60 * 1000
 
 // 安装脚本自托管在 anyplane.run（CF 静态资产，与下载镜像同域——大陆可达性最稳的单域名链路；
-// jsDelivr cdn.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/scripts/ 为同内容备用渠道）
+// jsDelivr cdn.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/site/ 为同内容备用渠道）
 const INSTALL_PS1 = 'irm https://anyplane.run/install.ps1 | iex'
 const INSTALL_SH = 'curl -fsSL https://anyplane.run/install.sh | sh'
 const RELEASES_PAGE = 'https://github.com/OneCuriousLearner/anyplane/releases/latest'
