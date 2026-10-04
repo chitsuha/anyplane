@@ -44,13 +44,13 @@ Prerequisite: a logged-in official `claude` CLI on your PATH (the Codex backend 
 **Windows** (PowerShell):
 
 ```powershell
-irm https://cdn.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/scripts/install.ps1 | iex
+irm https://anyplane.run/install.ps1 | iex
 ```
 
 **Linux:**
 
 ```bash
-curl -fsSL https://cdn.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/scripts/install.sh | sh
+curl -fsSL https://anyplane.run/install.sh | sh
 ```
 
 The installer downloads a single self-contained binary (Bun runtime + prebuilt frontend embedded), verifies its SHA256, adds it to your user PATH, and — on Windows — creates Start Menu/desktop shortcuts (double-click to launch). Linux: add `--service` to also register a systemd user unit (autostart on login). Then open a **new terminal** and run `anyplane` — the server starts on <http://localhost:7480> and opens your default browser. Pass `--no-open` (or `ANYPLANE_NO_OPEN=1`) to skip. Config and runtime data live in `~/.anyplane/`.

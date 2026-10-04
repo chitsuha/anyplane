@@ -32,13 +32,13 @@ AnyPlane 不修改官方 CLI。服务端以子进程方式驱动两家 CLI 的 h
 **Windows**（PowerShell）：
 
 ```powershell
-irm https://cdn.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/scripts/install.ps1 | iex
+irm https://anyplane.run/install.ps1 | iex
 ```
 
 **Linux：**
 
 ```bash
-curl -fsSL https://cdn.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/scripts/install.sh | sh
+curl -fsSL https://anyplane.run/install.sh | sh
 ```
 
 安装脚本会下载单个自包含二进制（内嵌 Bun 运行时与预构建前端）、校验 SHA256、写入用户级 PATH，Windows 上另建开始菜单/桌面快捷方式（双击即可启动）。Linux 加 `--service` 可注册 systemd 用户服务（登录自启）。装完开一个**新终端**运行 `anyplane`——服务起来后会打开默认浏览器访问 <http://localhost:7480>，不想自动打开就加 `--no-open`（或 `ANYPLANE_NO_OPEN=1`）。配置文件和运行数据默认放在 `~/.anyplane/`。
