@@ -61,8 +61,16 @@ else
   fi
 
   echo "[install] downloading $BASE/$PKG_NAME"
-  fetch "$BASE/$PKG_NAME" "$tmp/pkg.tar.gz"
-  fetch "$BASE/checksums.txt" "$tmp/checksums.txt"
+  # Direct GitHub access is unreliable from some networks——失败时给人话而非 curl 原始报错
+  if ! fetch "$BASE/$PKG_NAME" "$tmp/pkg.tar.gz" || ! fetch "$BASE/checksums.txt" "$tmp/checksums.txt"; then
+    echo '[install] ERROR: download failed (cannot reach GitHub Releases).' >&2
+    echo '        Direct GitHub access is unreliable from some networks (e.g. mainland China):' >&2
+    echo '        retry with a proxy/accelerator, or download manually and install offline' >&2
+    echo '        (a mirror channel is planned):' >&2
+    echo '        https://github.com/OneCuriousLearner/anyplane/releases/latest' >&2
+    echo '        Offline install: install.sh --archive <path-to-downloaded-tar.gz>' >&2
+    exit 1
+  fi
 
   expected="$(grep "  $PKG_NAME\$" "$tmp/checksums.txt" | head -n1 | cut -d' ' -f1)"
   [ -n "$expected" ] || die "checksums.txt has no entry for $PKG_NAME (release layout changed?)"

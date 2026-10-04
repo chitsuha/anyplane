@@ -30,8 +30,10 @@ $ErrorActionPreference = 'Stop'
 
 function Die($msg) { Write-Host "[install] ERROR: $msg" -ForegroundColor Red; exit 1 }
 
-# Get-FileHash 在部分机器上缺失（实测 Win11 Enterprise 26100 的 PS 5.1 无此 cmdlet）——
-# 改用纯 .NET 实现，零模块依赖
+# Get-FileHash cannot be assumed present (verified missing on a Win11 Enterprise 26100
+# PS 5.1 install during the v0.3.2 rehearsal) - use a plain .NET implementation instead.
+# NOTE: this file must stay PURE ASCII (PS 5.1 reads BOM-less files as ANSI/GBK;
+# non-ASCII comments can swallow newlines and break parsing - bitten in rehearsal).
 function Get-Sha256([string]$Path) {
   $sha = [System.Security.Cryptography.SHA256]::Create()
   $fs = [System.IO.File]::OpenRead($Path)
@@ -65,8 +67,20 @@ try {
     $zip = Join-Path $tmp $zipName
     $sumsFile = Join-Path $tmp 'checksums.txt'
     Write-Host "[install] downloading $base/$zipName"
-    Invoke-WebRequest -Uri "$base/$zipName" -OutFile $zip -UseBasicParsing
-    Invoke-WebRequest -Uri "$base/checksums.txt" -OutFile $sumsFile -UseBasicParsing
+    # Direct GitHub access is unreliable from some networks (e.g. mainland China) -
+    # on failure print actionable guidance instead of the raw exception text
+    try {
+      Invoke-WebRequest -Uri "$base/$zipName" -OutFile $zip -UseBasicParsing
+      Invoke-WebRequest -Uri "$base/checksums.txt" -OutFile $sumsFile -UseBasicParsing
+    } catch {
+      Write-Host '[install] ERROR: download failed (cannot reach GitHub Releases).' -ForegroundColor Red
+      Write-Host '        Direct GitHub access is unreliable from some networks (e.g. mainland China):'
+      Write-Host '        retry with a proxy/accelerator, or download manually and install offline'
+      Write-Host '        (a mirror channel is planned):'
+      Write-Host '        https://github.com/OneCuriousLearner/anyplane/releases/latest'
+      Write-Host '        Offline install: install.ps1 -ZipPath <path-to-downloaded-zip>'
+      exit 1
+    }
 
     $line = Select-String -Path $sumsFile -Pattern "  $([regex]::Escape($zipName))$" | Select-Object -First 1
     if (-not $line) { Die "checksums.txt has no entry for $zipName (release layout changed?)" }
@@ -81,7 +95,7 @@ try {
   Expand-Archive -Path $zip -DestinationPath $InstallDir -Force
   if (-not (Test-Path (Join-Path $InstallDir 'anyplane.exe'))) { Die 'zip did not contain anyplane.exe (unexpected layout)' }
 
-  # User PATH (idempotent; 用户级 Path 可能从未设置过——null 时直接写首条)
+  # User PATH (idempotent; the user-scope Path value may not exist yet - write it fresh then)
   $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
   if ([string]::IsNullOrWhiteSpace($userPath)) {
     [Environment]::SetEnvironmentVariable('Path', $InstallDir, 'User')
