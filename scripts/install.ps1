@@ -30,6 +30,15 @@ $ErrorActionPreference = 'Stop'
 
 function Die($msg) { Write-Host "[install] ERROR: $msg" -ForegroundColor Red; exit 1 }
 
+# Get-FileHash 在部分机器上缺失（实测 Win11 Enterprise 26100 的 PS 5.1 无此 cmdlet）——
+# 改用纯 .NET 实现，零模块依赖
+function Get-Sha256([string]$Path) {
+  $sha = [System.Security.Cryptography.SHA256]::Create()
+  $fs = [System.IO.File]::OpenRead($Path)
+  try { return ([BitConverter]::ToString($sha.ComputeHash($fs))).Replace('-', '').ToLower() }
+  finally { $fs.Dispose(); $sha.Dispose() }
+}
+
 if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { Die "only windows-x64 is published for now (arm64 is a TODO)." }
 
 # Refuse to overwrite a running exe (Windows locks it)
@@ -62,7 +71,7 @@ try {
     $line = Select-String -Path $sumsFile -Pattern "  $([regex]::Escape($zipName))$" | Select-Object -First 1
     if (-not $line) { Die "checksums.txt has no entry for $zipName (release layout changed?)" }
     $expected = $line.Line.Split(' ')[0]
-    $actual = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLower()
+    $actual = Get-Sha256 $zip
     if ($actual -ne $expected.ToLower()) { Die "SHA256 mismatch: expected $expected, got $actual (truncated download? retry)" }
     Write-Host '[install] SHA256 verified'
   }
