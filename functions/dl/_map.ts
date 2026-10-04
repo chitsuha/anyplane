@@ -26,8 +26,15 @@ export function mapDlPath(segments: string[]): DlMapping | null {
   if (segments.length === 2 && segments[0] === 'api' && segments[1] === 'latest') {
     return { upstream: API_LATEST, cacheTtl: 60 }
   }
-  if (segments.length === 2 && VERSION.test(segments[0]) && ASSET.test(segments[1])) {
-    return { upstream: `${RELEASES}/download/${segments[0]}/${segments[1]}`, cacheTtl: 86400 }
+  if (segments.length === 2 && VERSION.test(segments[0])) {
+    // 版本路径的资产与 checksums（install -Version 的校验链）长缓存
+    if (ASSET.test(segments[1]) || segments[1] === 'checksums.txt') {
+      return {
+        upstream: `${RELEASES}/download/${segments[0]}/${segments[1]}`,
+        cacheTtl: 86400,
+      }
+    }
+    return null
   }
   return null
 }

@@ -59,24 +59,31 @@ try {
   } else {
     if ($Version -eq 'latest') {
       $zipName = 'anyplane-windows-x64.zip'
-      $base = 'https://github.com/OneCuriousLearner/anyplane/releases/latest/download'
+      $bases = @('https://anyplane.run/dl', 'https://github.com/OneCuriousLearner/anyplane/releases/latest/download')
     } else {
       $zipName = "anyplane-v$Version-windows-x64.zip"
-      $base = "https://github.com/OneCuriousLearner/anyplane/releases/download/v$Version"
+      $bases = @("https://anyplane.run/dl/v$Version", "https://github.com/OneCuriousLearner/anyplane/releases/download/v$Version")
     }
     $zip = Join-Path $tmp $zipName
     $sumsFile = Join-Path $tmp 'checksums.txt'
-    Write-Host "[install] downloading $base/$zipName"
-    # Direct GitHub access is unreliable from some networks (e.g. mainland China) -
-    # on failure print actionable guidance instead of the raw exception text
-    try {
-      Invoke-WebRequest -Uri "$base/$zipName" -OutFile $zip -UseBasicParsing
-      Invoke-WebRequest -Uri "$base/checksums.txt" -OutFile $sumsFile -UseBasicParsing
-    } catch {
-      Write-Host '[install] ERROR: download failed (cannot reach GitHub Releases).' -ForegroundColor Red
+    # Mirror-first (Cloudflare edge, reliable from mainland networks), GitHub direct as
+    # fallback. On total failure print actionable guidance instead of the raw exception.
+    $downloaded = $false
+    foreach ($base in $bases) {
+      Write-Host "[install] downloading $base/$zipName"
+      try {
+        Invoke-WebRequest -Uri "$base/$zipName" -OutFile $zip -UseBasicParsing
+        Invoke-WebRequest -Uri "$base/checksums.txt" -OutFile $sumsFile -UseBasicParsing
+        $downloaded = $true
+        break
+      } catch {
+        Write-Host "[install] $base unreachable, trying next source..."
+      }
+    }
+    if (-not $downloaded) {
+      Write-Host '[install] ERROR: download failed (all sources unreachable).' -ForegroundColor Red
       Write-Host '        Direct GitHub access is unreliable from some networks (e.g. mainland China):'
       Write-Host '        retry with a proxy/accelerator, or download manually and install offline'
-      Write-Host '        (a mirror channel is planned):'
       Write-Host '        https://github.com/OneCuriousLearner/anyplane/releases/latest'
       Write-Host '        Offline install: install.ps1 -ZipPath <path-to-downloaded-zip>'
       exit 1

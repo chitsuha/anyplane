@@ -23,10 +23,14 @@ describe('mapDlPath', () => {
     })
   })
 
-  test('版本路径 /dl/v<x.y.z>/<asset> → 对应 Release，immutable 长缓存', () => {
+  test('版本路径 /dl/v<x.y.z>/<asset|checksums> → 对应 Release，immutable 长缓存', () => {
     expect(mapDlPath(['v0.3.2', 'anyplane-v0.3.2-linux-x64.tar.gz'])).toEqual({
       upstream:
         'https://github.com/OneCuriousLearner/anyplane/releases/download/v0.3.2/anyplane-v0.3.2-linux-x64.tar.gz',
+      cacheTtl: 86400,
+    })
+    expect(mapDlPath(['v0.3.2', 'checksums.txt'])).toEqual({
+      upstream: 'https://github.com/OneCuriousLearner/anyplane/releases/download/v0.3.2/checksums.txt',
       cacheTtl: 86400,
     })
   })

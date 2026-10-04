@@ -9,6 +9,8 @@ import { ccDataDir, readJsonFile, writeJsonFile } from './util'
 
 const REGISTRY_LATEST = 'https://registry.npmjs.org/anyplane/latest'
 const GITHUB_LATEST = 'https://api.github.com/repos/OneCuriousLearner/anyplane/releases/latest'
+// CF 反代镜像（anyplane.run/dl）：大陆可达性稳定，优先于 GitHub 直连
+const MIRROR_LATEST = 'https://anyplane.run/dl/api/latest'
 const FETCH_MS = 1500
 const CHECK_EVERY_MS = 6 * 60 * 60 * 1000
 
@@ -90,11 +92,11 @@ async function fetchNpmLatest(timeoutMs = FETCH_MS): Promise<string | null> {
   }
 }
 
-async function fetchGithubLatest(timeoutMs = FETCH_MS): Promise<string | null> {
+async function fetchLatestJson(url: string, timeoutMs: number): Promise<string | null> {
   const ac = new AbortController()
   const timer = setTimeout(() => ac.abort(), timeoutMs)
   try {
-    const res = await fetch(GITHUB_LATEST, {
+    const res = await fetch(url, {
       signal: ac.signal,
       // GitHub API 强制 User-Agent；只要 tag_name，不碰 drafts/prerelease（latest 端点本身排除）
       headers: { 'User-Agent': 'anyplane', Accept: 'application/vnd.github+json' },
@@ -108,6 +110,14 @@ async function fetchGithubLatest(timeoutMs = FETCH_MS): Promise<string | null> {
   } finally {
     clearTimeout(timer)
   }
+}
+
+/** native 渠道：镜像优先（CF 边缘，大陆稳定），GitHub API 直连兜底。失败语义与 npm 渠道一致（静默） */
+export async function fetchNativeLatest(
+  timeoutMs = FETCH_MS,
+  fetchJson: (url: string, timeoutMs: number) => Promise<string | null> = fetchLatestJson,
+): Promise<string | null> {
+  return (await fetchJson(MIRROR_LATEST, timeoutMs)) ?? (await fetchJson(GITHUB_LATEST, timeoutMs))
 }
 
 export async function checkForUpdate(
@@ -137,7 +147,7 @@ export async function checkForUpdate(
         /* 状态写失败不影响启动 */
       }
     })
-  const fetchLatest = deps.fetchLatest ?? (channel === 'native' ? fetchGithubLatest : fetchNpmLatest)
+  const fetchLatest = deps.fetchLatest ?? (channel === 'native' ? () => fetchNativeLatest() : fetchNpmLatest)
 
   const cached = load()
   if (cached?.latest && isNewerRelease(cached.latest, current)) {
