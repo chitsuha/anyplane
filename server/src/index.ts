@@ -25,6 +25,7 @@ import { pushStatus } from './hub/status'
 import type { WSData } from './hub/types'
 import { log } from './log'
 import { isOwnServerProcess, takeoverStaleListeners } from './portTakeover'
+import { isStandaloneBinary, pkgRoot } from './pkgRoot'
 import { createProcessLifecycle, installProcessHandlers } from './processLifecycle'
 import { sessionNameOf } from './push/fanout'
 import { initInbox } from './push/inbox'
@@ -32,7 +33,7 @@ import { handleApi } from './routes/api'
 import { json } from './routes/http'
 import { openDefaultBrowser, shouldOpenBrowser } from './openBrowser'
 import { packageVersion } from './pkgVersion'
-import { checkForNpmUpdate } from './updateCheck'
+import { checkForUpdate } from './updateCheck'
 import { errorMessage, hasSupportedBunVersion } from './util'
 
 // ---------- sessionKey ----------
@@ -79,7 +80,8 @@ function logWindowsPortState(stage: string, port: number): void {
   }
 }
 
-const distDir = resolve(import.meta.dir, '../../web/dist')
+// pkgRoot：源码/npm=仓库根，compile 产物=嵌入 FS 根（web/dist 由 --asset 嵌入其下）
+const distDir = resolve(pkgRoot(), 'web/dist')
 
 /** 静态资源缓存策略：默认一律 no-cache（HTML/sw.js/manifest 都是「设备是否最新」的
  *  判别面，启发式缓存是陈旧包温床）；只有 hash 命名的 /assets/ 产物给 immutable */
@@ -199,7 +201,9 @@ async function bindServer(): Promise<ReturnType<typeof Bun.serve<WSData>>> {
     const addrInUse = msg.includes('EADDRINUSE') || (e as { code?: string }).code === 'EADDRINUSE'
     if (!addrInUse) throw e
     log.error(`[anyplane] :${config.port} 已被占用，尝试接管本仓库残留进程…`)
-    if ((await takeoverStaleListeners(config.port, isOwnServerProcess)) !== 'freed') throw e
+    // standalone 产物的 cmdline 不含 src/index.ts：改用 exe 全等识别同一安装二进制的残留
+    const ownExe = isStandaloneBinary() ? process.execPath : null
+    if ((await takeoverStaleListeners(config.port, (desc) => isOwnServerProcess(desc, undefined, ownExe))) !== 'freed') throw e
     log.info(`[anyplane] :${config.port} 残留已清理，重新绑定`)
     return createServer()
   }
@@ -299,8 +303,8 @@ if (shouldOpenBrowser()) {
   }
 }
 
-// bunx/npx 会缓存首次下载的包。落后于 npm latest 时提醒 @latest，不阻塞启动。
-void checkForNpmUpdate(version)
+// bunx/npx 会缓存首次下载的包；原生渠道则对照 GitHub Releases。落后时提醒，不阻塞启动。
+void checkForUpdate(version)
 
 process.on('exit', (code) => {
   log.info(`[anyplane] process exit pid=${process.pid} code=${code} shuttingDown=${lifecycle.isShuttingDown()}`)

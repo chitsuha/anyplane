@@ -6,6 +6,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { parseApprovalRules, type ApprovalRule } from './approvalRules'
 import { log } from './log'
+import { pkgRoot } from './pkgRoot'
 
 /**
  * webhook 推送通道（ntfy / Bark / Server酱 Turbo），与 Web Push 订阅并列 fan-out。
@@ -87,7 +88,8 @@ const DEFAULTS: ServerConfig = {
  *  服务端与 scripts/gateway 共用同一候选集，保证两处读到的配置一致。 */
 export function loadAnyplaneConfigFile(): Record<string, unknown> {
   // server 从 workspace 的 server/ 目录启动时，仍应支持 README 中约定的项目根配置文件。
-  const projectRootConfig = join(import.meta.dir, '..', '..', 'anyplane.config.json')
+  // standalone 产物中该候选落在嵌入 FS 根（永不存在），静默跳过——与 npm 包场景语义一致。
+  const projectRootConfig = join(pkgRoot(), 'anyplane.config.json')
   const candidates = [
     join(process.cwd(), 'anyplane.config.json'),
     projectRootConfig,

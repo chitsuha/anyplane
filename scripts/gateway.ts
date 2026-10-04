@@ -12,9 +12,10 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { detectProtocol, isOwnGatewayCmd, modeCookie, parseRequestUrl, pickMode, type Mode } from './gateway-lib'
+import { detectProtocol, isOwnGatewayProcess, modeCookie, parseRequestUrl, pickMode, type Mode } from './gateway-lib'
 import { loadAnyplaneConfigFile } from '../server/src/config'
 import { describePid, listListenPids, terminatePids } from '../server/src/portTakeover'
+import { isStandaloneBinary } from '../server/src/pkgRoot'
 import { ensurePrivateDir, errorMessage, escapeHtml as htmlEscape } from '../server/src/util'
 
 type GatewayCfg = {
@@ -451,13 +452,16 @@ async function pipeTo(
   }
 }
 
-/** 只结束上一份 scripts/gateway.ts；nginx/sshd 等外来进程拒绝覆盖。
- *  所有权校验只有 cmdline 一条（无稳定子目录 cwd 可查，与 portTakeover 的双校验分歧是有意的）；
+/** 只结束上一份网关进程；nginx/sshd 等外来进程拒绝覆盖。
+ *  所有权校验走 gateway-lib.isOwnGatewayProcess（源码认 cmdline，standalone 认 exe+argv；
+ *  无稳定子目录 cwd 可查，与 portTakeover 的双校验分歧是有意的）；
  *  杀进程流（SIGTERM/轮询/SIGKILL 节奏）共用 portTakeover.terminatePids 一份实现。 */
 async function replaceStaleGateway(ports: number[]): Promise<void> {
   const seen = new Set<number>()
   const own: number[] = []
   const foreign: Array<{ pid: number; cmd: string; port: number }> = []
+  // standalone 产物 cmdline 不含 scripts/gateway.ts：改用 exe 全等 + argv 含 gateway 识别
+  const ownExe = isStandaloneBinary() ? process.execPath : null
   for (const port of ports) {
     const pids = await listListenPids(port)
     if (pids === null) {
@@ -467,8 +471,9 @@ async function replaceStaleGateway(ports: number[]): Promise<void> {
     for (const pid of pids) {
       if (pid === process.pid || seen.has(pid)) continue
       seen.add(pid)
-      const cmd = (await describePid(pid))?.cmdline ?? ''
-      if (isOwnGatewayCmd(cmd)) own.push(pid)
+      const desc = await describePid(pid)
+      const cmd = desc?.cmdline ?? ''
+      if (desc && isOwnGatewayProcess(desc, ownExe)) own.push(pid)
       else foreign.push({ pid, cmd: cmd.replace(/\0/g, ' ').trim() || '(unknown)', port })
     }
   }

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { detectProtocol, isOwnGatewayCmd, parseCookieMode, parseRequestUrl, pickMode } from './gateway-lib'
+import { detectProtocol, isOwnGatewayProcess, parseCookieMode, parseRequestUrl, pickMode } from './gateway-lib'
+import type { PidDesc } from '../server/src/portTakeover'
 
 describe('detectProtocol', () => {
   test('TLS ClientHello', () => {
@@ -37,10 +38,22 @@ describe('pickMode', () => {
   })
 })
 
-describe('isOwnGatewayCmd', () => {
-  test('cmdline 含 scripts/gateway.ts → 自己人；其余进程不误杀', () => {
-    expect(isOwnGatewayCmd('bun\0--bun\0scripts/gateway.ts\0--insecure')).toBe(true)
-    expect(isOwnGatewayCmd('/usr/sbin/sshd')).toBe(false)
+describe('isOwnGatewayProcess', () => {
+  const d = (cmdline: string, exe: string | null = null): PidDesc => ({ cmdline, cwd: null, exe })
+  const MINE = '/home/u/.local/bin/anyplane'
+
+  test('源码：cmdline 含 scripts/gateway.ts → 自己人；其余进程不误杀', () => {
+    expect(isOwnGatewayProcess(d('bun\0--bun\0scripts/gateway.ts\0--insecure'))).toBe(true)
+    expect(isOwnGatewayProcess(d('/usr/sbin/sshd'))).toBe(false)
+  })
+  test('standalone：exe 全等 + argv 含 gateway 子命令 → 自己人', () => {
+    expect(isOwnGatewayProcess(d(`${MINE} gateway --replace`, MINE), MINE)).toBe(true)
+    expect(isOwnGatewayProcess(d(`${MINE}\0gateway\0`, MINE), MINE)).toBe(true)
+  })
+  test('standalone：同 exe 但非 gateway 子命令 / exe 不同 → 拒绝', () => {
+    expect(isOwnGatewayProcess(d(`${MINE} start`, MINE), MINE)).toBe(false)
+    expect(isOwnGatewayProcess(d('/opt/anyplane/anyplane gateway', '/opt/anyplane/anyplane'), MINE)).toBe(false)
+    expect(isOwnGatewayProcess(d(`${MINE} gateway`, MINE))).toBe(false) // ownExe=null 关闭 exe 分支
   })
 })
 
