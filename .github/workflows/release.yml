@@ -5,8 +5,13 @@ on:
     tags: ['v*']
 
 permissions:
-  contents: read
+  contents: write # release job 创建 GitHub Release（publish job 的 npm OIDC 不受此行影响）
   id-token: write # npm Trusted Publishing（OIDC 换短期凭证，仓库不存 npm token）
+
+env:
+  # binaries job 钉 Bun 1.4.0：编译产物内嵌的运行时=构建机版本，钉住才可复现（与本地开发
+  # 基线一致）。publish job 与 ci.yml 不钉，跟随 engines.bun 解析最新稳定版作上游哨兵。
+  BUN_BIN_VERSION: '1.4.0'
 
 jobs:
   publish:
@@ -39,3 +44,71 @@ jobs:
       - run: npm install -g npm@latest
 
       - run: npm publish
+
+  binaries:
+    name: binary (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: bun-windows-x64
+            exe: .staging/pkg/anyplane.exe
+          - os: ubuntu-latest
+            target: bun-linux-x64
+            exe: .staging/pkg/anyplane
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_BIN_VERSION }}
+
+      - run: bun install --frozen-lockfile
+
+      - run: bun run build
+
+      # bun -e 跨 shell（pwsh/bash 语法分歧不进 run 步）
+      - name: 校验 tag 与 package.json 版本一致
+        env:
+          TAG: ${{ github.ref_name }}
+        run: bun -e "const v=require('./package.json').version; if('v'+v!==process.env.TAG){console.error(`tag ${process.env.TAG} 与 package.json 版本 ${v} 不一致`);process.exit(1)}"
+
+      - name: compile + pack
+        run: bun scripts/build-binary.ts --target ${{ matrix.target }} --version ${{ github.ref_name }}
+
+      - name: smoke（version 注入 + 嵌入前端托管 + SPA 回退）
+        run: bun scripts/smoke-binary.ts --exe ${{ matrix.exe }} --version ${{ github.ref_name }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: anyplane-${{ matrix.target }}
+          path: packaging/out/*
+
+  release:
+    name: GitHub Release
+    needs: [publish, binaries]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      # notes 由 bump 提交人写（docs/release-notes/v<x.y.z>.md），缺失即流水线失败
+      - name: 校验 release notes 存在
+        run: test -f "docs/release-notes/${GITHUB_REF_NAME}.md" || { echo "缺少 docs/release-notes/${GITHUB_REF_NAME}.md（bump 提交必须同 commit 带上）"; exit 1; }
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: anyplane-*
+          path: dist
+          merge-multiple: true
+
+      - name: 聚合各平台校验和为一份 checksums.txt
+        run: |
+          cat dist/checksums-*.txt > dist/checksums.txt
+          rm dist/checksums-*.txt
+
+      - name: create release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file "docs/release-notes/${GITHUB_REF_NAME}.md" --latest dist/*

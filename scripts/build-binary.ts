@@ -43,10 +43,12 @@ if (isWin && process.platform !== 'win32') {
   fail('Windows 产物需在 Windows 宿主构建（Compress-Archive 依赖）；请用对应平台的 runner')
 }
 
-const version =
+// CI 直接传 tag 名（v0.4.0），剥 v 前缀；缺省读根 package.json
+const rawVersion =
   argValue('version') ??
   (JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { version?: string }).version
-if (!version || !parseSemver(version)) fail(`版本号不是 x.y.z：${version}`)
+const version = rawVersion?.replace(/^v/, '')
+if (!version || !parseSemver(version)) fail(`版本号不是 [v]x.y.z：${rawVersion}`)
 
 const outdir = resolve(root, argValue('outdir') ?? 'packaging/out')
 const include = argValue('include')
