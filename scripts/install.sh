@@ -53,7 +53,9 @@ else
   fi
 
   if command -v curl >/dev/null 2>&1; then
-    fetch() { curl -fsSL --max-time 30 "$1" -o "$2"; }
+    # 只卡建连不卡传输：--max-time 会把 40MB 的慢速健康下载（实测 34s+）腰斩，
+    # 然后回退到恰恰不可达的源（review 实测回归）
+    fetch() { curl -fsSL --connect-timeout 10 "$1" -o "$2"; }
   elif command -v wget >/dev/null 2>&1; then
     fetch() { wget -q -T 30 "$1" -O "$2"; }
   else
