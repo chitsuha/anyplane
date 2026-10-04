@@ -97,6 +97,25 @@ approvalRules **不是原生审批系统的替代品**，而是它们之后的�
 
 一切 AnyPlane 自产数据都在 `~/.anyplane/`：图片附件（`uploads/`）、会话回收站（`trash/`）、接力血缘（`lineage.json`）、Codex 思考侧车（`reasoning/`）、推送密钥与订阅（`vapid.json` / `push-subscriptions.json`）。**不自动清理，由用户自行管理。**
 
+## 原生安装渠道（Windows / Linux）
+
+npm/bunx 之外的零运行时依赖渠道：单个自包含二进制（内嵌 Bun 运行时与预构建前端，本机不需要 Bun/Node）。
+
+```powershell
+# Windows（PowerShell）
+irm https://cdn.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/scripts/install.ps1 | iex
+```
+```bash
+# Linux
+curl -fsSL https://cdn.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/scripts/install.sh | sh
+```
+
+- **落点**：Windows `%LOCALAPPDATA%\Programs\anyplane\`（用户级 PATH + 开始菜单/桌面快捷方式，双击即启动）；Linux `~/.local/bin/anyplane`。均无需管理员/sudo；下载均经 SHA256 校验。
+- **Linux 常驻**：`install.sh --service` 注册 systemd 用户单元（登录自启，`start --no-open`）；需登出后仍存活再 `loginctl enable-linger $USER`。
+- **更新 = 重跑同一条安装命令**（幂等覆盖；Windows 需先关闭正在运行的 anyplane）。启动时按渠道检查更新：原生渠道对照 GitHub Releases，npm/bunx 渠道对照 npm registry——**只提醒，不自动更新**；`ANYPLANE_NO_UPDATE_CHECK=1` 或 CI 环境跳过。
+- **多渠道共存**：安装脚本检测到 bun/npm 全局安装会提示（PATH 顺序决定谁生效）并给出卸载命令，不会代为清理。
+- 二进制暂未签名：Windows 首次启动的一次 SmartScreen 提示属预期（签名 TODO）。macOS / arm64 未发布（TODO）。
+
 ## 推送通知（Web Push）
 
 在列表页铃铛面板订阅。需要 HTTPS（Tailscale serve/funnel 或自有反代）或 localhost；iOS 需先把站点**添加到主屏幕**再从主屏图标打开订阅（Safari 页签内不提供推送）。Android 国内无 FCM 环境不可达（已知边界，可用下方 webhook 通道替代）。
@@ -124,7 +143,7 @@ approvalRules **不是原生审批系统的替代品**，而是它们之后的�
 ## 平台注意事项
 
 - spawn 时自动设置 `CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS=1` 以接收权威 busy/idle 信号。
-- 全平台要求 Bun ≥ 1.4.0（服务端启动时强制检查，`ANYPLANE_ALLOW_UNSAFE_BUN=1` 可跳过）。门槛由来：Bun 1.3.x 及更早版本在 Windows 存在监听 socket 被子进程继承的问题（[oven-sh/bun#36936](https://github.com/oven-sh/bun/issues/36936)），修复随 1.4.0 发布；1.3.x 时代已经产生的死 PID 监听通常需要重启一次 Windows 才能释放。
+- 全平台要求 Bun ≥ 1.4.0（服务端启动时强制检查，`ANYPLANE_ALLOW_UNSAFE_BUN=1` 可跳过；**原生二进制渠道内嵌 Bun 运行时，无此前提**）。门槛由来：Bun 1.3.x 及更早版本在 Windows 存在监听 socket 被子进程继承的问题（[oven-sh/bun#36936](https://github.com/oven-sh/bun/issues/36936)），修复随 1.4.0 发布；1.3.x 时代已经产生的死 PID 监听通常需要重启一次 Windows 才能释放。
 - `bun run dev` 使用纯 Bun 启动器并等待 server 完成优雅关闭；不要用任务管理器直接结束 server，否则可能绕过 `server.stop(true)` 与 Claude 子进程树清理。开发启动器故意不用 `bun --watch` 和 `bun run --cwd`：Windows watcher 会在异步 SIGINT 清理完成前杀掉 server，多层包装进程会吞 Ctrl+C。
 - Claude 在 Windows 可能是 `.cmd` / `.bat` 或 `.exe`。Bun ≥ 1.4 可直接执行 `.cmd`（内部正确包装，含空格路径安全）。**不要**再手工套 `cmd.exe /d /s /c`——Bun 的 argv 引号渲染会把手工加的引号转义成 `\"`，路径含空格必然断裂。`claudePath` / `ANYPLANE_CLAUDE_PATH` 是权威，不参与 PATH 候选的 `.exe` 偏好竞争。
 
