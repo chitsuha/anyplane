@@ -1,5 +1,6 @@
 // bunx / npx / npm -g 都会缓存旧包；原生二进制则钉在构建时的版本。启动后对照各自渠道的
-// latest（npm → npm registry；native → GitHub Releases），落后就告诉用户怎么刷新。
+// latest（npm → npm registry；native → anyplane.run/dl 镜像优先、GitHub Releases API 兜底），
+// 落后就告诉用户怎么刷新。
 // 不阻塞启动：调用方 fire-and-forget。网络失败静默。CI / ANYPLANE_NO_UPDATE_CHECK=1 跳过。
 
 import { join } from 'node:path'

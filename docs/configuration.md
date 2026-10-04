@@ -114,7 +114,7 @@ curl -fsSL https://anyplane.run/install.sh | sh
 - **Linux 常驻**：`install.sh --service` 注册 systemd 用户单元（登录自启，`start --no-open`）；需登出后仍存活再 `loginctl enable-linger $USER`。
 - **更新 = 重跑同一条安装命令**（幂等覆盖；Windows 需先关闭正在运行的 anyplane）。启动时按渠道检查更新：原生渠道对照 GitHub Releases，npm/bunx 渠道对照 npm registry——**只提醒，不自动更新**；`ANYPLANE_NO_UPDATE_CHECK=1` 或 CI 环境跳过。
 - **多渠道共存**：安装脚本检测到 bun/npm 全局安装会提示（PATH 顺序决定谁生效）并给出卸载命令，不会代为清理。
-- **网络说明**：安装包托管在 GitHub Releases，大陆网络直连不稳定（实测通断交替）。下载失败时脚本会给出指引——可开加速器重试，或到 Release 页手动下载后离线安装（`install.ps1 -ZipPath` / `install.sh --archive`）；镜像渠道规划中。
+- **网络说明**：安装链路（bootstrap 脚本、安装包下载、版本检测）全部走 `anyplane.run`（Cloudflare）单域名，大陆实测稳定——安装包与 `api/latest` 由 `functions/dl/` 的 Pages Function 实时反代 GitHub Releases（GitHub 仍是唯一正本，镜像字节经同一 SHA256 校验），GitHub 直连仅作镜像故障时的回退。下载失败时脚本会自动换源重试；全灭才报错，并给离线安装指引（Release 页手动下载后 `-ZipPath` / `--archive`）。
 - 二进制暂未签名：Windows 首次启动的一次 SmartScreen 提示属预期（签名 TODO）。macOS / arm64 未发布（TODO）。
 
 ## 推送通知（Web Push）
