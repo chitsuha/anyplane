@@ -1,5 +1,5 @@
 # AnyPlane native installer for Windows.
-#   irm https://cdn.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/scripts/install.ps1 | iex
+#   irm https://anyplane.run/install.ps1 | iex
 #
 # What it does (idempotent, user-scope only, no admin):
 #   1. downloads anyplane-windows-x64.zip from GitHub Releases (+ checksums.txt, SHA256-verified)

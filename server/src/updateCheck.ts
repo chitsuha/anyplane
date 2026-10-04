@@ -14,11 +14,10 @@ const MIRROR_LATEST = 'https://anyplane.run/dl/api/latest'
 const FETCH_MS = 1500
 const CHECK_EVERY_MS = 6 * 60 * 60 * 1000
 
-// 安装脚本分发走 jsDelivr（大陆可访问性）；二进制本体仍在 GitHub Releases。
-// 注：install.ps1/install.sh 在原生渠道 PR-3 落地——任何二进制对外分发（PR-2 的自动 Release）
-// 都在其后，链路上不存在用户可触达的 404 窗口；本地自构建者除外（自行承担）。
-const INSTALL_PS1 = 'irm https://cdn.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/scripts/install.ps1 | iex'
-const INSTALL_SH = 'curl -fsSL https://cdn.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/scripts/install.sh | sh'
+// 安装脚本自托管在 anyplane.run（CF 静态资产，与下载镜像同域——大陆可达性最稳的单域名链路；
+// jsDelivr cdn.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/scripts/ 为同内容备用渠道）
+const INSTALL_PS1 = 'irm https://anyplane.run/install.ps1 | iex'
+const INSTALL_SH = 'curl -fsSL https://anyplane.run/install.sh | sh'
 const RELEASES_PAGE = 'https://github.com/OneCuriousLearner/anyplane/releases/latest'
 
 /** 分发渠道：bun build --compile 产物 = native，其余（源码/bunx/npm）= npm */

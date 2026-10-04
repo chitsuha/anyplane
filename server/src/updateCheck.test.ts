@@ -33,13 +33,12 @@ describe('updateHint', () => {
     expect(msg).not.toContain('anyplane@1.4.0')
   })
 
-  test('native 渠道：按平台给安装脚本命令（jsDelivr 分发），不提 bunx', () => {
+  test('native 渠道：按平台给安装脚本命令（anyplane.run 自托管），不提 bunx', () => {
     const win = updateHint('1.2.3', '1.4.0', 'native', 'win32')
-    expect(win).toContain('install.ps1')
-    expect(win).toContain('cdn.jsdelivr.net')
+    expect(win).toContain('anyplane.run/install.ps1')
     expect(win).not.toContain('bunx')
     const linux = updateHint('1.2.3', '1.4.0', 'native', 'linux')
-    expect(linux).toContain('install.sh')
+    expect(linux).toContain('anyplane.run/install.sh')
     expect(linux).not.toContain('bunx')
   })
 

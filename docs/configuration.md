@@ -103,11 +103,11 @@ npm/bunx 之外的零运行时依赖渠道：单个自包含二进制（内嵌 B
 
 ```powershell
 # Windows（PowerShell）
-irm https://cdn.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/scripts/install.ps1 | iex
+irm https://anyplane.run/install.ps1 | iex
 ```
 ```bash
 # Linux
-curl -fsSL https://cdn.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/scripts/install.sh | sh
+curl -fsSL https://anyplane.run/install.sh | sh
 ```
 
 - **落点**：Windows `%LOCALAPPDATA%\Programs\anyplane\`（用户级 PATH + 开始菜单/桌面快捷方式，双击即启动）；Linux `~/.local/bin/anyplane`。均无需管理员/sudo；下载均经 SHA256 校验。

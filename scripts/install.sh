@@ -1,6 +1,6 @@
 #!/bin/sh
 # AnyPlane native installer for Linux.
-#   curl -fsSL https://cdn.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/scripts/install.sh | sh
+#   curl -fsSL https://anyplane.run/install.sh | sh
 #
 # What it does (user-scope only, never sudo):
 #   1. downloads anyplane-linux-x64.tar.gz from GitHub Releases (+ checksums.txt, SHA256-verified)
