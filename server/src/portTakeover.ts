@@ -46,13 +46,22 @@ function sameDir(a: string | null, b: string): boolean {
 /** server 残留：cmdline 含 src/index.ts 且 cwd 是本仓库 server/；
  *  standalone 产物 cmdline 不含源码路径——传入 ownExe（= process.execPath）时改认 exe 全等，
  *  语义等价：同一安装二进制的残留实例才算自己人。
+ *  exe 分支排除 gateway 子命令（与 gateway-lib.isOwnGatewayProcess 口径对称：
+ *  gateway 若被配置到 server 同端口，不归 server 接管管）。
  *  源码运行时严禁传 ownExe——那时 execPath 是 bun 本体，全等会误伤一切 bun 进程。 */
 export function isOwnServerProcess(
   desc: PidDesc,
   serverDir: string = SERVER_DIR,
   ownExe: string | null = null,
 ): boolean {
-  if (ownExe !== null && desc.exe && realpathSafe(desc.exe) === realpathSafe(ownExe)) return true
+  if (
+    ownExe !== null &&
+    desc.exe &&
+    realpathSafe(desc.exe) === realpathSafe(ownExe) &&
+    !/(?:^|\s)gateway(?:\s|$)/.test(normCmd(desc.cmdline))
+  ) {
+    return true
+  }
   return /[\/\s]src\/index\.ts(\s|$)/.test(normCmd(desc.cmdline)) && sameDir(desc.cwd, serverDir)
 }
 

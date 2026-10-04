@@ -33,7 +33,15 @@ function fail(msg: string): never {
 }
 
 const target = argValue('target') ?? fail('缺少 --target（bun-windows-x64 / bun-linux-x64）')
-if (!/^bun-(windows|linux|darwin)-(x64|arm64)(-.+)?$/.test(target)) fail(`未知 target：${target}`)
+if (!/^bun-(windows|linux)-(x64|arm64)$/.test(target)) {
+  fail(`未知 target：${target}（macOS/arm64 渠道留 TODO，勿交叉构建）`)
+}
+
+const isWin = target.startsWith('bun-windows')
+// zip 走 powershell Compress-Archive：Windows 产物必须在 Windows 宿主打包（CI 矩阵逐平台原生构建）
+if (isWin && process.platform !== 'win32') {
+  fail('Windows 产物需在 Windows 宿主构建（Compress-Archive 依赖）；请用对应平台的 runner')
+}
 
 const version =
   argValue('version') ??
@@ -55,7 +63,6 @@ cpSync(join(root, 'web', 'dist'), join(staging, 'asset', 'web', 'dist'), { recur
 const pkgDir = join(staging, 'pkg')
 mkdirSync(pkgDir, { recursive: true })
 
-const isWin = target.startsWith('bun-windows')
 const exePath = join(pkgDir, isWin ? 'anyplane.exe' : 'anyplane')
 
 console.log(`[build-binary] compile ${target} v${version} …`)
@@ -110,12 +117,14 @@ if (isWin) {
 const alias = join(outdir, `anyplane-${platformArch}.${ext}`)
 copyFileSync(versioned, alias)
 
-// sha256sum -c 兼容的校验和（本 tar 包内的两个文件）
+// sha256sum -c 兼容的校验和：覆盖本次构建的两个压缩包（versioned + 别名，内容相同）。
+// 按 target 分文件（checksums-<platformArch>.txt）——同一 outdir 构建多个 target 不互相覆盖；
+// release job 下载全部 artifact 后 cat 成一份 checksums.txt 随 Release 发布。
 function sha256(path: string): string {
   return createHash('sha256').update(readFileSync(path)).digest('hex')
 }
 const lines = [versioned, alias].map((p) => `${sha256(p)}  ${basename(p)}`)
-writeFileSync(join(outdir, 'checksums.txt'), `${lines.join('\n')}\n`)
+writeFileSync(join(outdir, `checksums-${platformArch}.txt`), `${lines.join('\n')}\n`)
 
 for (const l of lines) console.log(`[build-binary] ${l}`)
 console.log(`[build-binary] 产物在 ${outdir}`)

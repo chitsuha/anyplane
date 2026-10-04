@@ -41,6 +41,13 @@ describe('updateHint', () => {
     expect(linux).toContain('install.sh')
     expect(linux).not.toContain('bunx')
   })
+
+  test('native 渠道 darwin：无安装脚本渠道，指 Releases 页', () => {
+    const mac = updateHint('1.2.3', '1.4.0', 'native', 'darwin')
+    expect(mac).toContain('releases/latest')
+    expect(mac).not.toContain('install.sh')
+    expect(mac).not.toContain('bunx')
+  })
 })
 
 describe('shouldSkipUpdateCheck', () => {

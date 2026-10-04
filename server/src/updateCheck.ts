@@ -12,9 +12,12 @@ const GITHUB_LATEST = 'https://api.github.com/repos/OneCuriousLearner/anyplane/r
 const FETCH_MS = 1500
 const CHECK_EVERY_MS = 6 * 60 * 60 * 1000
 
-// 安装脚本分发走 jsDelivr（大陆可访问性）；二进制本体仍在 GitHub Releases
+// 安装脚本分发走 jsDelivr（大陆可访问性）；二进制本体仍在 GitHub Releases。
+// 注：install.ps1/install.sh 在原生渠道 PR-3 落地——任何二进制对外分发（PR-2 的自动 Release）
+// 都在其后，链路上不存在用户可触达的 404 窗口；本地自构建者除外（自行承担）。
 const INSTALL_PS1 = 'irm https://cdn.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/scripts/install.ps1 | iex'
 const INSTALL_SH = 'curl -fsSL https://cdn.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/scripts/install.sh | sh'
+const RELEASES_PAGE = 'https://github.com/OneCuriousLearner/anyplane/releases/latest'
 
 /** 分发渠道：bun build --compile 产物 = native，其余（源码/bunx/npm）= npm */
 export type DistChannel = 'npm' | 'native'
@@ -51,6 +54,10 @@ export function updateHint(
   platform: NodeJS.Platform = process.platform,
 ): string {
   if (channel === 'native') {
+    // macOS 无原生渠道（TODO）——darwin 不给安装脚本命令，指 Releases 页
+    if (platform === 'darwin') {
+      return `[anyplane] 当前 ${current}，最新已是 ${latest}（macOS 暂无原生安装脚本）：\n        ${RELEASES_PAGE}`
+    }
     const cmd = platform === 'win32' ? INSTALL_PS1 : INSTALL_SH
     return `[anyplane] 当前 ${current}，最新已是 ${latest}。重跑安装脚本即可更新：\n        ${cmd}`
   }

@@ -34,12 +34,16 @@ if (expectVersion) {
   console.log(`[smoke] version ok: ${out}`)
 }
 
-// 2. start：隔离 cwd 起服务（防仓库根/用户目录的 anyplane.config.json 干扰端口与 token）
+// 2. start：隔离 cwd 与 HOME（防仓库根 cwd、~/.anyplane/config.json 的 host/token 等字段干扰断言——
+//    配置候选是「首个存在者优先」，光换 cwd 防不住 home 级配置；Bun 的 homedir 在 Windows 读
+//    USERPROFILE、POSIX 读 HOME，两个都覆盖）
 const scratch = mkdtempSync(join(tmpdir(), 'anyplane-smoke-'))
 const server = Bun.spawn([exe, 'start', '--no-open'], {
   cwd: scratch,
   env: {
     ...process.env,
+    HOME: scratch,
+    USERPROFILE: scratch,
     ANYPLANE_PORT: String(port),
     ANYPLANE_NO_UPDATE_CHECK: '1',
     CI: 'true',

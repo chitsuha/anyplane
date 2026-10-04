@@ -69,6 +69,10 @@ describe('isOwnServerProcess', () => {
     const other = d('/opt/anyplane/anyplane start', null, '/opt/anyplane/anyplane')
     expect(isOwnServerProcess(other, SERVER, '/home/u/.local/bin/anyplane')).toBe(false)
   })
+  test('standalone：同 exe 的 gateway 子命令不归 server 接管（与 gateway 侧口径对称）', () => {
+    const gw = d('/home/u/.local/bin/anyplane gateway', null, '/home/u/.local/bin/anyplane')
+    expect(isOwnServerProcess(gw, SERVER, '/home/u/.local/bin/anyplane')).toBe(false)
+  })
   test('ownExe=null（源码语义）时 exe 分支关闭——防止误伤一切 bun 进程', () => {
     const anyBun = d('bun some-other-script.ts', null, '/root/.bun/bin/bun')
     expect(isOwnServerProcess(anyBun, SERVER)).toBe(false)
