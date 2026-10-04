@@ -21,7 +21,8 @@ function fail(msg: string): never {
 
 // 绝对化：spawn 带 cwd=scratch，相对 exe 会按 scratch 解析
 const exe = resolve(argValue('exe') ?? fail('缺少 --exe'))
-const expectVersion = argValue('version')
+// CI 直接传 tag 名（v0.4.0），剥 v 前缀再断言
+const expectVersion = argValue('version')?.replace(/^v/, '')
 const port = Number(argValue('port') ?? 17487)
 const base = `http://127.0.0.1:${port}`
 
