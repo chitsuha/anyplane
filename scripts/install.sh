@@ -75,8 +75,11 @@ fi
 
 [ -f "$tmp/anyplane" ] || die 'archive did not contain the anyplane binary (unexpected layout)'
 mkdir -p "$DEST_DIR"
-cp "$tmp/anyplane" "$DEST"
-chmod 755 "$DEST"
+# 同目录临时名 + mv：cp 对正在执行的二进制 O_TRUNC 会 ETXTBSY（systemd 常驻服务正是
+# 该 inode 的持有者），rename 覆盖运行中的 exe 是合法的——「更新=重跑」才能对服务场景成立
+cp "$tmp/anyplane" "$DEST_DIR/.anyplane.new.$$"
+chmod 755 "$DEST_DIR/.anyplane.new.$$"
+mv -f "$DEST_DIR/.anyplane.new.$$" "$DEST"
 echo "[install] installed: $DEST"
 
 # PATH hint
@@ -90,10 +93,12 @@ esac
 
 # Optional systemd --user service
 if [ "$SERVICE" = 1 ]; then
-  command -v systemctl >/dev/null 2>&1 || die "--service needs systemd (systemctl not found)."
-  UNIT_DIR="$HOME/.config/systemd/user"
-  mkdir -p "$UNIT_DIR"
-  cat > "$UNIT_DIR/anyplane.service" <<EOF
+  if ! command -v systemctl >/dev/null 2>&1; then
+    echo '[install] NOTE: --service skipped (systemctl not found); the binary itself is installed.'
+  else
+    UNIT_DIR="$HOME/.config/systemd/user"
+    mkdir -p "$UNIT_DIR"
+    cat > "$UNIT_DIR/anyplane.service" <<EOF
 [Unit]
 Description=AnyPlane server
 After=network-online.target
@@ -106,10 +111,17 @@ Environment=ANYPLANE_NO_OPEN=1
 [Install]
 WantedBy=default.target
 EOF
-  systemctl --user daemon-reload
-  systemctl --user enable --now anyplane
-  echo '[install] systemd user service enabled (systemctl --user status anyplane)'
-  echo '          To survive logout without a session: loginctl enable-linger $USER'
+    # restart 同时覆盖首装（未运行=启动）与更新（已运行=换二进制后重载）；
+    # 无用户总线的会话（SSH 无 lingering / 容器 / WSL）降级为提示——二进制已装好，不算失败
+    if systemctl --user daemon-reload && systemctl --user enable anyplane && systemctl --user restart anyplane; then
+      echo '[install] systemd user service enabled + (re)started (systemctl --user status anyplane)'
+      echo '          To survive logout without a session: loginctl enable-linger $USER'
+    else
+      echo '[install] NOTE: service registration failed (no user systemd bus in this session?);'
+      echo '        the binary itself is installed. Retry later:'
+      echo '        systemctl --user daemon-reload && systemctl --user enable --now anyplane'
+    fi
+  fi
 fi
 
 # Coexisting channels: warn only, never uninstall on the user's behalf

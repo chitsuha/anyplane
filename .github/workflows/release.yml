@@ -80,8 +80,9 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: bun -e "const v=require('./package.json').version; if('v'+v!==process.env.TAG){console.error('tag '+process.env.TAG+' 与 package.json 版本 '+v+' 不一致');process.exit(1)}"
 
+      # --include：快捷方式图标随 zip 分发（install.ps1 的 IconLocation 依赖）
       - name: compile + pack
-        run: bun scripts/build-binary.ts --target ${{ matrix.target }} --version ${{ github.ref_name }}
+        run: bun scripts/build-binary.ts --target ${{ matrix.target }} --version ${{ github.ref_name }} --include packaging/anyplane.ico
 
       - name: smoke（version 注入 + 嵌入前端托管 + SPA 回退）
         run: bun scripts/smoke-binary.ts --exe ${{ matrix.exe }} --version ${{ github.ref_name }}

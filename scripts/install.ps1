@@ -72,14 +72,19 @@ try {
   Expand-Archive -Path $zip -DestinationPath $InstallDir -Force
   if (-not (Test-Path (Join-Path $InstallDir 'anyplane.exe'))) { Die 'zip did not contain anyplane.exe (unexpected layout)' }
 
-  # User PATH (idempotent)
+  # User PATH (idempotent; 用户级 Path 可能从未设置过——null 时直接写首条)
   $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-  $entries = @($userPath -split ';' | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\') })
-  if ($entries -notcontains $InstallDir.TrimEnd('\')) {
-    [Environment]::SetEnvironmentVariable('Path', ($userPath.TrimEnd(';') + ';' + $InstallDir), 'User')
+  if ([string]::IsNullOrWhiteSpace($userPath)) {
+    [Environment]::SetEnvironmentVariable('Path', $InstallDir, 'User')
     Write-Host '[install] added to user PATH (open a NEW terminal to pick it up)'
   } else {
-    Write-Host '[install] PATH already contains the install dir'
+    $entries = @($userPath -split ';' | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\') })
+    if ($entries -notcontains $InstallDir.TrimEnd('\')) {
+      [Environment]::SetEnvironmentVariable('Path', ($userPath.TrimEnd(';') + ';' + $InstallDir), 'User')
+      Write-Host '[install] added to user PATH (open a NEW terminal to pick it up)'
+    } else {
+      Write-Host '[install] PATH already contains the install dir'
+    }
   }
 
   # Shortcuts (WScript.Shell COM)
