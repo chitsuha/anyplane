@@ -63,6 +63,7 @@ npm 包 `anyplane` 的发布入口只有两个，外人默认都走不通：
 - **不要给 setup-bun 钉 `bun-version`**：曾钉 1.3.15 导致 CI 404（该稳定版从未发布，Bun 由 1.3.14 直跳 1.4.0）。
   现在版本来源于 `package.json` 的 `engines.bun`（`>=1.4.0`），setup-bun 自动解析为满足条件的最新稳定版。
 - **撤版**：`npm unpublish` 仅限发布后 72h 且有依赖检查；优先用 `npm deprecate <pkg>@<version> "<原因>"` 加发一个 patch 版本顶掉。
+- **v0.3.1 binaries linux 腿失败**：`--windows-icon` 仅 Windows 宿主可用（Bun 报错 `Using --windows-icon is only available when compiling on Windows`），而 CI 矩阵双腿都传了该 flag。修复 = `build-binary.ts` 仅 Windows target 传（2026-10-04 首轮演练实测）。当时 npm 0.3.1 已先行发布（publish 与 binaries 并行）——该 bug 不进 npm 包（`scripts/build-binary.ts` 不在 files 白名单），npm 产物不受影响，按预案发 0.3.2 重练。教训：**CI 矩阵里任何平台专属 flag 都要按 target 条件化，本机单平台验证覆盖不到另一条腿**。
 
 ## 版本史备注
 
@@ -76,7 +77,8 @@ npm 包 `anyplane` 的发布入口只有两个，外人默认都走不通：
 - `0.2.1`：启动收口——末行醒目提示打开地址，交互终端默认拉起系统浏览器（`--no-open` / `ANYPLANE_NO_OPEN=1` / CI / Docker 不弹）。
 - `0.2.2`：启动横幅带 package.json 版本；对照 npm latest，落后则提示 `bunx anyplane@latest`（bunx/npx 缓存旧包）。
 - `0.3.0`：资深用户走查大批改——@ 文件补全、改动摘要侧栏、worktree 生命周期（创建/移除）、Codex AI 标题、compact 摘要与显示（双端）、审批语义修正（放行集进程层权威、本会话允许内存裁决、僵尸审批卡治本）、会话列表可用性（mtime 排序/预览过滤/墓碑态/「需要我」上浮）、右栏调宽、斜杠面板 /plan /permissions 接管、改名回声去重、安全批修（8 项）、协议基线 codex 0.158.0、测试 688→920。
-- `0.3.1`：原生安装渠道（Windows/Linux 自包含二进制 + install.ps1/install.sh + CI 自动 GitHub Release）；工具卡默认折叠；web 测试三层体系；发版链路自动化与 release-notes 机制。
+- `0.3.1`：原生安装渠道（Windows/Linux 自包含二进制 + install.ps1/install.sh + CI 自动 GitHub Release）；工具卡默认折叠；web 测试三层体系；发版链路自动化与 release-notes 机制。（首轮演练 linux 构建腿失败，仅 npm 发布，无 GitHub Release）
+- `0.3.2`：0.3.1 内容重发——修正 `--windows-icon` 仅 Windows 宿主可用导致 binaries linux 腿失败；**原生渠道的首个 GitHub Release**。
 
 ## 版本 bump 提交方式
 

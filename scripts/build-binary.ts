@@ -79,8 +79,8 @@ const build = spawnSync(
     './.staging/asset/web',
     '--no-compile-autoload-dotenv',
     '--no-compile-autoload-bunfig',
-    '--windows-icon',
-    'packaging/anyplane.ico',
+    // --windows-icon 仅 Windows 宿主可用（linux 腿传了直接报错，v0.3.1 演练实测）
+    ...(isWin ? ['--windows-icon', 'packaging/anyplane.ico'] : []),
     '--define',
     `__ANYPLANE_VERSION__="${version}"`,
     `--target=${target}`,
