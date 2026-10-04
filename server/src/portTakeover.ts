@@ -8,15 +8,18 @@
 import { readFileSync, readlinkSync, realpathSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { log } from './log'
+import { pkgRoot } from './pkgRoot'
 
 export interface PidDesc {
   /** 原始 cmdline（Linux /proc 的 \0 分隔未清洗，用 normCmd 后再匹配） */
   cmdline: string
   /** 进程工作目录；读不到为 null（→ 匹配一律判 false） */
   cwd: string | null
+  /** 进程可执行文件真实路径（Linux /proc/<pid>/exe）；读不到或不支持为 null */
+  exe: string | null
 }
 
-function realpathSafe(p: string): string {
+export function realpathSafe(p: string): string {
   try {
     return realpathSync(p)
   } catch {
@@ -24,7 +27,9 @@ function realpathSafe(p: string): string {
   }
 }
 
-const repoRoot = resolve(import.meta.dir, '../..')
+// 包根经 pkgRoot：standalone 产物中落在嵌入 FS 根，SERVER_DIR/WEB_DIR 永不命中——
+// 无害，standalone 走 isOwnServerProcess 的 exe 全等分支（见下）。
+const repoRoot = pkgRoot()
 const SERVER_DIR = realpathSafe(resolve(repoRoot, 'server'))
 const WEB_DIR = realpathSafe(resolve(repoRoot, 'web'))
 
@@ -38,8 +43,16 @@ function sameDir(a: string | null, b: string): boolean {
   return realpathSafe(a) === b
 }
 
-/** server 残留：cmdline 含 src/index.ts 且 cwd 是本仓库 server/ */
-export function isOwnServerProcess(desc: PidDesc, serverDir: string = SERVER_DIR): boolean {
+/** server 残留：cmdline 含 src/index.ts 且 cwd 是本仓库 server/；
+ *  standalone 产物 cmdline 不含源码路径——传入 ownExe（= process.execPath）时改认 exe 全等，
+ *  语义等价：同一安装二进制的残留实例才算自己人。
+ *  源码运行时严禁传 ownExe——那时 execPath 是 bun 本体，全等会误伤一切 bun 进程。 */
+export function isOwnServerProcess(
+  desc: PidDesc,
+  serverDir: string = SERVER_DIR,
+  ownExe: string | null = null,
+): boolean {
+  if (ownExe !== null && desc.exe && realpathSafe(desc.exe) === realpathSafe(ownExe)) return true
   return /[\/\s]src\/index\.ts(\s|$)/.test(normCmd(desc.cmdline)) && sameDir(desc.cwd, serverDir)
 }
 
@@ -93,7 +106,7 @@ export async function listListenPids(port: number): Promise<number[] | null> {
   return out === null ? null : parseSsListenPids(out, port)
 }
 
-/** 进程 cmdline + cwd；进程已退出或无权读取返回 null */
+/** 进程 cmdline + cwd + exe；进程已退出或无权读取返回 null */
 export async function describePid(pid: number): Promise<PidDesc | null> {
   if (process.platform === 'win32') return null
   if (process.platform === 'darwin') {
@@ -101,7 +114,8 @@ export async function describePid(pid: number): Promise<PidDesc | null> {
     if (cmdline === null || !cmdline.trim()) return null
     const lsof = await run(['lsof', '-a', '-p', String(pid), '-d', 'cwd', '-Fn'])
     const m = lsof?.match(/^n(.+)$/m)
-    return { cmdline: cmdline.trim(), cwd: m?.[1] ?? null }
+    // exe 恒 null：macOS 无等价廉价接口（standalone 接管随 macOS 渠道一起留 TODO）
+    return { cmdline: cmdline.trim(), cwd: m?.[1] ?? null, exe: null }
   }
   try {
     const cmdline = readFileSync(`/proc/${pid}/cmdline`, 'utf8')
@@ -109,7 +123,11 @@ export async function describePid(pid: number): Promise<PidDesc | null> {
     try {
       cwd = readlinkSync(`/proc/${pid}/cwd`)
     } catch {}
-    return { cmdline, cwd }
+    let exe: string | null = null
+    try {
+      exe = readlinkSync(`/proc/${pid}/exe`)
+    } catch {}
+    return { cmdline, cwd, exe }
   } catch {
     return null
   }

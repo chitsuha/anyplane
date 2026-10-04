@@ -1,16 +1,14 @@
 #!/usr/bin/env bun
 /**
- * anyplane CLI 入口（npm 包的 bin，要求 Bun 运行时）。
- * 包内保持仓库相对结构（cli/、server/src/、web/dist/、scripts/），
- * server 以 import.meta.dir 解析 ../../web/dist，全局安装布局下依然成立。
+ * anyplane CLI 入口（npm 包的 bin，要求 Bun 运行时；同时也是 bun build --compile 的编译入口）。
+ * 包内保持仓库相对结构（cli/、server/src/、web/dist/、scripts/）；
+ * 包内资产定位一律走 server/src/pkgRoot（源码/npm=上两级，compile 产物=嵌入 FS 根）。
  */
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { pkgRoot } from '../server/src/pkgRoot'
+import { packageVersion } from '../server/src/pkgVersion'
 import { resolveCliCommand } from './args'
-
-const pkg = (await Bun.file(new URL('../package.json', import.meta.url)).json()) as {
-  version: string
-}
 
 const HELP = `AnyPlane — self-hosted control plane for your local coding agents (Claude Code, Codex)
 
@@ -52,7 +50,7 @@ const cmd = resolveCliCommand(argv)
 
 switch (cmd) {
   case 'start': {
-    if (!existsSync(resolve(import.meta.dir, '../web/dist/index.html'))) {
+    if (!existsSync(resolve(pkgRoot(), 'web/dist/index.html'))) {
       console.error('[anyplane] 缺少 web/dist（前端未构建）。源码运行请先执行 bun install && bun run build。')
       process.exit(1)
     }
@@ -68,7 +66,7 @@ switch (cmd) {
   case 'version':
   case '--version':
   case '-v':
-    console.log(`anyplane ${pkg.version}`)
+    console.log(`anyplane ${packageVersion()}`)
     break
   case 'help':
   case '--help':

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import {
-  checkForNpmUpdate,
+  checkForUpdate,
   isNewerRelease,
   parseSemver,
   shouldSkipUpdateCheck,
@@ -24,12 +24,22 @@ describe('parseSemver / isNewerRelease', () => {
 })
 
 describe('updateHint', () => {
-  test('文案带上传入的当前/最新版本，刷新命令钉 @latest 不钉具体号', () => {
-    const msg = updateHint('1.2.3', '1.4.0')
+  test('npm 渠道：文案带当前/最新版本，刷新命令钉 @latest 不钉具体号', () => {
+    const msg = updateHint('1.2.3', '1.4.0', 'npm')
     expect(msg).toContain('1.2.3')
     expect(msg).toContain('1.4.0')
     expect(msg).toContain('bunx anyplane@latest')
     expect(msg).not.toContain('anyplane@1.4.0')
+  })
+
+  test('native 渠道：按平台给安装脚本命令（jsDelivr 分发），不提 bunx', () => {
+    const win = updateHint('1.2.3', '1.4.0', 'native', 'win32')
+    expect(win).toContain('install.ps1')
+    expect(win).toContain('cdn.jsdelivr.net')
+    expect(win).not.toContain('bunx')
+    const linux = updateHint('1.2.3', '1.4.0', 'native', 'linux')
+    expect(linux).toContain('install.sh')
+    expect(linux).not.toContain('bunx')
   })
 })
 
@@ -41,13 +51,14 @@ describe('shouldSkipUpdateCheck', () => {
   })
 })
 
-describe('checkForNpmUpdate', () => {
+describe('checkForUpdate', () => {
   test('latest 更新则提醒，并写入状态', async () => {
     const saved: unknown[] = []
     const warns: string[] = []
-    await checkForNpmUpdate('1.2.3', {
+    await checkForUpdate('1.2.3', {
       now: 1_000,
       env: {},
+      channel: 'npm',
       fetchLatest: async () => '1.2.4',
       loadState: () => undefined,
       saveState: (s) => saved.push(s),
@@ -58,12 +69,29 @@ describe('checkForNpmUpdate', () => {
     expect(saved).toEqual([{ checkedAt: 1_000, latest: '1.2.4' }])
   })
 
+  test('native 渠道：提醒文案给安装脚本而非 bunx', async () => {
+    const warns: string[] = []
+    await checkForUpdate('1.2.3', {
+      now: 1_000,
+      env: {},
+      channel: 'native',
+      fetchLatest: async () => '1.2.4',
+      loadState: () => undefined,
+      saveState: () => {},
+      warn: (m) => warns.push(m),
+    })
+    expect(warns).toHaveLength(1)
+    expect(warns[0]).toMatch(/install\.(ps1|sh)/)
+    expect(warns[0]).not.toContain('bunx')
+  })
+
   test('TTL 内不打 registry，但缓存已落后则每次都提醒', async () => {
     let fetched = 0
     const warns: string[] = []
-    await checkForNpmUpdate('1.2.3', {
+    await checkForUpdate('1.2.3', {
       now: 10_000,
       env: {},
+      channel: 'npm',
       fetchLatest: async () => {
         fetched++
         return '9.9.9'
@@ -81,17 +109,19 @@ describe('checkForNpmUpdate', () => {
 
   test('已是 latest 不提醒；网络失败静默', async () => {
     const warns: string[] = []
-    await checkForNpmUpdate('1.2.4', {
+    await checkForUpdate('1.2.4', {
       now: 1,
       env: {},
+      channel: 'npm',
       fetchLatest: async () => '1.2.4',
       loadState: () => undefined,
       saveState: () => {},
       warn: (m) => warns.push(m),
     })
-    await checkForNpmUpdate('1.2.3', {
+    await checkForUpdate('1.2.3', {
       now: 1,
       env: {},
+      channel: 'npm',
       fetchLatest: async () => null,
       loadState: () => undefined,
       saveState: () => {
@@ -104,8 +134,9 @@ describe('checkForNpmUpdate', () => {
 
   test('CI 整段跳过', async () => {
     let fetched = 0
-    await checkForNpmUpdate('1.2.3', {
+    await checkForUpdate('1.2.3', {
       env: { CI: '1' },
+      channel: 'npm',
       fetchLatest: async () => {
         fetched++
         return '1.2.4'

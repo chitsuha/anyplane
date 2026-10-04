@@ -29,3 +29,7 @@ docs/claude-code/
 docs/codex/
 *.local.md
 *.tgz
+
+## 二进制构建（scripts/build-binary.ts 的中间产物与输出）
+.staging/
+packaging/out/

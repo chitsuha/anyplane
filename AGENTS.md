@@ -101,6 +101,8 @@ web 测试按问题选层，别只会写纯函数：
 
 文档地图 `docs/README.md`。改配置/网关同步 `docs/configuration.md` 与 `docs/gateway.md`。发版见 `docs/releasing.md`：tag 必须与根 package.json 版本同步。
 
+多 PR 特性的实施方案/plan 文档统一放 `docs/plans/`——供空上下文的 agent 接手背景；功能合入后若方案仍有长期参考价值，收尾时提炼进对应主题文档，plan 文档本身保留作历史。
+
 ## Git 协作要点
 
 改代码从最新 `origin/master` 开分支（已在任务分支上则继续，不套娃）。

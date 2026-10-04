@@ -39,7 +39,11 @@ describe('parseLsofPids', () => {
 
 const SERVER = '/repo/server'
 const WEB = '/repo/web'
-const d = (cmdline: string, cwd: string | null): PidDesc => ({ cmdline, cwd })
+const d = (cmdline: string, cwd: string | null, exe: string | null = null): PidDesc => ({
+  cmdline,
+  cwd,
+  exe,
+})
 
 describe('isOwnServerProcess', () => {
   test('bun src/index.ts + cwd=server → 自己人', () => {
@@ -56,6 +60,19 @@ describe('isOwnServerProcess', () => {
     expect(isOwnServerProcess(d('node index.js', SERVER), SERVER)).toBe(false)
     expect(isOwnServerProcess(d('python3 -m http.server 7480', SERVER), SERVER)).toBe(false)
     expect(isOwnServerProcess(d('bun src/index.ts.bak', SERVER), SERVER)).toBe(false)
+  })
+  test('standalone：ownExe 全等即自己人（cmdline/cwd 不含源码特征也认）', () => {
+    const mine = d('/home/u/.local/bin/anyplane start', null, '/home/u/.local/bin/anyplane')
+    expect(isOwnServerProcess(mine, SERVER, '/home/u/.local/bin/anyplane')).toBe(true)
+  })
+  test('standalone：exe 不同则拒绝（别人的同名安装不杀）', () => {
+    const other = d('/opt/anyplane/anyplane start', null, '/opt/anyplane/anyplane')
+    expect(isOwnServerProcess(other, SERVER, '/home/u/.local/bin/anyplane')).toBe(false)
+  })
+  test('ownExe=null（源码语义）时 exe 分支关闭——防止误伤一切 bun 进程', () => {
+    const anyBun = d('bun some-other-script.ts', null, '/root/.bun/bin/bun')
+    expect(isOwnServerProcess(anyBun, SERVER)).toBe(false)
+    expect(isOwnServerProcess(anyBun, SERVER, null)).toBe(false)
   })
 })
 
