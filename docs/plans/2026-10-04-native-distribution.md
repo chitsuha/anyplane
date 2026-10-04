@@ -26,7 +26,7 @@ anyplane 只能通过 `bunx anyplane` / `npx anyplane` 运行，要求预装 Bun
 ## PR 拆解
 
 - **PR-1 代码适配**（pkgRoot/版本注入/updateCheck 分流/接管 standalone 识别/build-binary+smoke 脚本）——✅ 已合入（#109，含一轮 review 修复：宿主×target 校验、smoke HOME 隔离、checksums 分 target、darwin 提示、接管 argv 对称）。
-- **PR-2 CI**：release.yml 加 binaries 矩阵（钉 Bun 1.4.0）+ release job（notes 文件 fail fast + gh release create + checksums 聚合）。
+- **PR-2 CI**：release.yml 加 binaries 矩阵（钉 Bun 1.4.0）+ release job（notes 文件 fail fast + gh release create + checksums 聚合）——✅ 已合入（#110，含一轮 review 修复：notes 闸前移 publish job 首步、权限最小化 workflow 级 read + release job 级 write、bun -e 去模板字符串兼容 pwsh）。
 - **PR-3 安装脚本**：install.ps1 / install.sh + packaging/anyplane.ico + README 双语与 site/index.html 安装入口（原生优先，bunx 备选）。
 - **PR-4 文档收口**：docs/release-notes/ 约定、releasing.md 重写（自动 Release + bump 义务 + 钉版分工 + checksums 信任边界）、configuration.md 原生渠道小节、AGENTS.md 指针。
 - **首次端到端演练**：PR-4 合入后用下一个真实版本（预计 v0.4.0）走完整链路（bump 带 notes → tag → 自动 Release → 干净机器跑 install 脚本）；不用测试 tag，避免 npm 空发。

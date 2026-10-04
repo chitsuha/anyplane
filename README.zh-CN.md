@@ -27,17 +27,34 @@ AnyPlane 不修改官方 CLI。服务端以子进程方式驱动两家 CLI 的 h
 
 ## 快速开始
 
-需要：Bun ≥ 1.4.0，PATH 中有已登录的官方 `claude` CLI；使用 Codex 后端则另需 `codex` CLI（≥ 0.147）。
+前提：PATH 中有已登录的官方 `claude` CLI（使用 Codex 后端则另需 `codex` CLI ≥ 0.147）。原生安装不需要 Bun/Node：
+
+**Windows**（PowerShell）：
+
+```powershell
+irm https://cdn.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/scripts/install.ps1 | iex
+```
+
+**Linux：**
+
+```bash
+curl -fsSL https://cdn.jsdelivr.net/gh/OneCuriousLearner/anyplane@master/scripts/install.sh | sh
+```
+
+安装脚本会下载单个自包含二进制（内嵌 Bun 运行时与预构建前端）、校验 SHA256、写入用户级 PATH，Windows 上另建开始菜单/桌面快捷方式（双击即可启动）。Linux 加 `--service` 可注册 systemd 用户服务（登录自启）。装完开一个**新终端**运行 `anyplane`——服务起来后会打开默认浏览器访问 <http://localhost:7480>，不想自动打开就加 `--no-open`（或 `ANYPLANE_NO_OPEN=1`）。配置文件和运行数据默认放在 `~/.anyplane/`。
+
+**更新 = 重跑同一条命令**（有新版本时 `anyplane` 也会在启动日志里提醒）。二进制暂未签名，首次启动遇到一次 SmartScreen 提示属预期（签名待办）。macOS 尚未发布（待办）。
+
+<details>
+<summary>备选渠道：bunx / npm / 源码</summary>
+
+已有 **Bun ≥ 1.4.0** 可以免安装直接跑：
 
 ```bash
 bunx anyplane
 ```
 
-服务起来后会打开默认浏览器访问 <http://localhost:7480>。不想自动打开就加 `--no-open`（或 `ANYPLANE_NO_OPEN=1`）。前端已随 npm 包预构建，无需 clone 仓库；配置文件和运行数据默认放在 `~/.anyplane/`。
-
-`bunx` / `npx` 会缓存第一次下载的包。启动日志里的版本对不上 npm latest 时，用 `bunx anyplane@latest`（或 `npx anyplane@latest`）刷新。全局安装：`npm i -g anyplane@latest`。
-
-没装 Bun 也可以从 npm 装（`npm i -g anyplane` / `npx anyplane`）——启动时会告诉你怎么补上 Bun。
+`bunx` / `npx` 会缓存第一次下载的包，刷新用 `bunx anyplane@latest`（或 `npx anyplane@latest`）。全局安装：`npm i -g anyplane@latest`。没装 Bun 也可以从 npm 装（`npm i -g anyplane` / `npx anyplane`）——启动时会告诉你怎么补上 Bun。
 
 从源码运行（开发用，本项目仅使用 Bun，请勿用 npm / yarn / pnpm）：
 
@@ -46,6 +63,8 @@ bun install
 bun run build && bun run start   # 生产模式
 bun run dev                      # 开发模式：服务端 + Vite 热更新
 ```
+
+</details>
 
 ### Docker
 
