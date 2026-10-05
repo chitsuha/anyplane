@@ -18,3 +18,12 @@ export function isStandaloneBinary(): boolean {
 export function pkgRoot(): string {
   return isStandaloneBinary() ? import.meta.dir : resolve(import.meta.dir, '..', '..')
 }
+
+/** 端口接管「自己人」判定的 ownExe（portTakeover.sameInstallExe 的第二参）：
+ *  standalone 产物 = 本进程 exe；源码/测试恒 null（exe 分支关闭）。
+ *  必须走这里取——源码态直接传 process.execPath 的话那是 bun 本体，
+ *  exe 全等会把一切 bun 进程误判成自己人并接管杀掉。
+ *  消费方：index.ts（server 接管）、scripts/gateway.ts（网关 --replace）。 */
+export function standaloneOwnExe(): string | null {
+  return isStandaloneBinary() ? process.execPath : null
+}

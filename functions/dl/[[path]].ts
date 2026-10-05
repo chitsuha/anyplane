@@ -38,7 +38,8 @@ export async function onRequest(ctx: PagesContext): Promise<Response> {
   const ims = ctx.request.headers.get('if-modified-since')
   if (ims) headers['If-Modified-Since'] = ims
 
-  const init: RequestInit = { headers, redirect: 'follow' }
+  // method 透传：HEAD 探测上游也走 HEAD——否则每次 curl -I 都白拉一遍完整资产（40MB 级）
+  const init: RequestInit = { method: ctx.request.method, headers, redirect: 'follow' }
   // cf 是 Cloudflare 的边缘缓存扩展字段，标准 RequestInit 类型没有，收窄断言挂上
   ;(init as { cf?: unknown }).cf = { cacheTtl: mapped.cacheTtl, cacheEverything: true }
 

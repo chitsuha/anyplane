@@ -1,6 +1,6 @@
 /** 80/443 网关的纯函数：协议探测与 dev/prod 分流。不碰网络。 */
 
-import { realpathSafe, type PidDesc } from '../server/src/portTakeover'
+import { GATEWAY_SUBCMD_RE, sameInstallExe, type PidDesc } from '../server/src/portTakeover'
 import { hostNameOf } from '../server/src/util'
 
 /** Host 去端口的正本在 server/src/util（auth 跨源防护共用同一份，防语义漂移） */
@@ -68,15 +68,13 @@ export function modeCookie(mode: Mode, secure: boolean): string {
  * 旧网关进程识别：源码态认 cmdline 里的 scripts/gateway.ts；
  * standalone 产物 cmdline 是 exe 路径——传入 ownExe（= process.execPath）时
  * 改认「exe 全等 + argv 含 gateway 子命令」（同一安装二进制残留的网关才算自己人）。
- * 与 server/src/portTakeover 的 isOwnServerProcess 同一套口径。
+ * 与 server/src/portTakeover 的 isOwnServerProcess 共用 sameInstallExe/GATEWAY_SUBCMD_RE，
+ * 互斥是结构性的（那边取反、这边取正），不再靠注释维持口径对称。
  */
 export function isOwnGatewayProcess(desc: PidDesc, ownExe: string | null = null): boolean {
   const cmd = desc.cmdline.replace(/\0/g, ' ')
   if (cmd.includes('scripts/gateway.ts')) return true
-  if (ownExe !== null && desc.exe && realpathSafe(desc.exe) === realpathSafe(ownExe)) {
-    return /(?:^|\s)gateway(?:\s|$)/.test(cmd)
-  }
-  return false
+  return sameInstallExe(desc, ownExe) && GATEWAY_SUBCMD_RE.test(cmd)
 }
 
 /**

@@ -43,23 +43,29 @@ function sameDir(a: string | null, b: string): boolean {
   return realpathSafe(a) === b
 }
 
+/** argv 是否含 gateway 子命令（standalone 产物的 cmdline 是 exe 路径 + 子命令）。
+ *  server 与 gateway 两个接管判定的互斥靠共用此正则结构性保证——
+ *  server 侧取反、gateway-lib 侧取正，改一处两边同步。 */
+export const GATEWAY_SUBCMD_RE = /(?:^|\s)gateway(?:\s|$)/
+
+/** standalone 归属判据：目标进程 exe 真实路径与本进程可执行文件全等（同一安装二进制的残留）。
+ *  ownExe 必须经 pkgRoot.standaloneOwnExe() 取得（源码态恒 null、此分支关闭）——
+ *  源码运行时 execPath 是 bun 本体，若误传，exe 全等会误伤一切 bun 进程。 */
+export function sameInstallExe(desc: PidDesc, ownExe: string | null): boolean {
+  return ownExe !== null && !!desc.exe && realpathSafe(desc.exe) === realpathSafe(ownExe)
+}
+
 /** server 残留：cmdline 含 src/index.ts 且 cwd 是本仓库 server/；
  *  standalone 产物 cmdline 不含源码路径——传入 ownExe（= process.execPath）时改认 exe 全等，
  *  语义等价：同一安装二进制的残留实例才算自己人。
- *  exe 分支排除 gateway 子命令（与 gateway-lib.isOwnGatewayProcess 口径对称：
- *  gateway 若被配置到 server 同端口，不归 server 接管管）。
- *  源码运行时严禁传 ownExe——那时 execPath 是 bun 本体，全等会误伤一切 bun 进程。 */
+ *  exe 分支排除 gateway 子命令（与 gateway-lib.isOwnGatewayProcess 共用 sameInstallExe/GATEWAY_SUBCMD_RE：
+ *  gateway 若被配置到 server 同端口，不归 server 接管）。 */
 export function isOwnServerProcess(
   desc: PidDesc,
   serverDir: string = SERVER_DIR,
   ownExe: string | null = null,
 ): boolean {
-  if (
-    ownExe !== null &&
-    desc.exe &&
-    realpathSafe(desc.exe) === realpathSafe(ownExe) &&
-    !/(?:^|\s)gateway(?:\s|$)/.test(normCmd(desc.cmdline))
-  ) {
+  if (sameInstallExe(desc, ownExe) && !GATEWAY_SUBCMD_RE.test(normCmd(desc.cmdline))) {
     return true
   }
   return /[\/\s]src\/index\.ts(\s|$)/.test(normCmd(desc.cmdline)) && sameDir(desc.cwd, serverDir)

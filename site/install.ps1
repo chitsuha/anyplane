@@ -110,19 +110,16 @@ try {
   Expand-Archive -Path $zip -DestinationPath $InstallDir -Force
   if (-not (Test-Path (Join-Path $InstallDir 'anyplane.exe'))) { Die 'zip did not contain anyplane.exe (unexpected layout)' }
 
-  # User PATH (idempotent; the user-scope Path value may not exist yet - write it fresh then)
+  # User PATH (idempotent; a blank user-scope Path value is written fresh, otherwise appended)
   $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-  if ([string]::IsNullOrWhiteSpace($userPath)) {
-    [Environment]::SetEnvironmentVariable('Path', $InstallDir, 'User')
-    Write-Host '[install] added to user PATH (open a NEW terminal to pick it up)'
+  $entries = @($userPath -split ';' | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\') })
+  if ($entries -contains $InstallDir.TrimEnd('\')) {
+    Write-Host '[install] PATH already contains the install dir'
   } else {
-    $entries = @($userPath -split ';' | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\') })
-    if ($entries -notcontains $InstallDir.TrimEnd('\')) {
-      [Environment]::SetEnvironmentVariable('Path', ($userPath.TrimEnd(';') + ';' + $InstallDir), 'User')
-      Write-Host '[install] added to user PATH (open a NEW terminal to pick it up)'
-    } else {
-      Write-Host '[install] PATH already contains the install dir'
-    }
+    if ([string]::IsNullOrWhiteSpace($userPath)) { $newPath = $InstallDir }
+    else { $newPath = $userPath.TrimEnd(';') + ';' + $InstallDir }
+    [Environment]::SetEnvironmentVariable('Path', $newPath, 'User')
+    Write-Host '[install] added to user PATH (open a NEW terminal to pick it up)'
   }
 
   # Shortcuts (WScript.Shell COM)
