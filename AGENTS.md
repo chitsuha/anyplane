@@ -23,7 +23,7 @@ AnyPlane：在手机/桌面浏览器中管理本机运行的官方 Claude Code �
 
 bun.lock 的 tarball URL 字段恒为空串（默认源规范形，PR #103 归零后立规）：根 `bunfig.toml` 锁官方 registry 做预防（本机配什么镜像都与本仓无关），`bun run check:lockfile` 在 verify 与 CI 做检测兜底——装依赖不要用 `--registry`，换源提速走全局缓存/代理层。
 
-下载链路策略（镜像路由形状 / 资产命名 / 镜像优先顺序）跨四种运行时各存一份（`functions/dl/_map.ts`、`scripts/build-binary.ts`、`site/install.sh`/`install.ps1`、`server/src/updateCheck.ts`），无法共享 import；正本在 `scripts/check-install-sources.ts` 的 POLICY，改任一处必须同步其余并更新 POLICY——`bun run check:install-sources` 在 verify 与 CI 兜底，漂移的线上症状是静默 404（白名单 404 与「版本不存在」同形，updateCheck 失败语义本就静默）。
+下载链路策略（镜像路由形状 / 资产命名 / 镜像优先顺序）跨多种运行时各存一份（`functions/dl/_map.ts`、`scripts/build-binary.ts`、`site/install.sh`/`install.ps1`、`server/src/updateCheck.ts`、发布侧的 `.github/workflows/release.yml`），无法共享 import；正本在 `scripts/check-install-sources.ts` 的 POLICY，改任一处必须同步其余并更新 POLICY——`bun run check:install-sources` 在 verify 与 CI 兜底，漂移的线上症状是静默 404（白名单 404 与「版本不存在」同形，updateCheck 失败语义本就静默）。
 
 `bun run verify` 是本地闸：typecheck + lint + test，test 步强制看见完整 pass/fail 汇总行（半截输出按失败）。**verify 不是 CI**——CI 另跑 Windows 矩阵、`e2e-mock`、build 与 docker 构建。
 

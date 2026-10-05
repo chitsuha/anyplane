@@ -4,13 +4,14 @@
 //   ② scripts/build-binary.ts   —— CI 产物命名（产出什么文件名）
 //   ③ site/install.sh / install.ps1 —— 用户侧拼 URL 下载（镜像优先、GitHub 兜底）
 //   ④ server/src/updateCheck.ts —— 版本检测（镜像优先、GitHub 兜底）
+//   ⑤ .github/workflows/release.yml —— 发布侧聚合（checksums-*.txt → 发布的 checksums.txt）
 // 漂移的凶险在于静默：白名单不认新资产返回 404，和「版本不存在」长得一样；
 // updateCheck 失败语义本就是静默降级——每层容错都把不一致的信号吃掉，只剩线上用户装不上。
 //
 // POLICY 是这套策略的正本（矩阵本身没有别的可读来源，借本闸承载）。改下载链路任何一处
 // （加平台/架构、改镜像路由、改命名），必须同步其余各处并更新 POLICY——本闸红就是在提醒这件事。
 //
-// 校验方式：③④ 与 ② 的命名模板做精确字符串断言（片段即策略，顺序写在同一字面量里）；
+// 校验方式：②③④⑤ 做精确字符串断言（片段即策略，顺序写在同一字面量里）；
 // ① 直接 import mapDlPath 做功能探测（真实调用白名单，比对期望 upstream——字符串长得像
 // 但语义跑偏也拦得住）。纯函数部分就近单测（check-install-sources.test.ts）。
 
@@ -44,6 +45,7 @@ export function checkInstallSh(src: string): string[] {
   return missing(src, [
     { desc: 'linux 别名资产名', text: 'PKG_NAME=anyplane-linux-x64.tar.gz' },
     { desc: 'linux 版本化资产名', text: 'PKG_NAME="anyplane-v$VERSION-linux-x64.tar.gz"' },
+    { desc: 'checksums 拉取（发布侧聚合文件名契约）', text: 'fetch "$base/checksums.txt"' },
     {
       desc: 'latest 源顺序（镜像优先，同一字面量内）',
       text: `BASES="${POLICY.mirrorBase} ${ghReleases}/latest/download"`,
@@ -59,6 +61,7 @@ export function checkInstallPs1(src: string): string[] {
   return missing(src, [
     { desc: 'windows 别名资产名', text: "$zipName = 'anyplane-windows-x64.zip'" },
     { desc: 'windows 版本化资产名', text: '$zipName = "anyplane-v$Version-windows-x64.zip"' },
+    { desc: 'checksums 拉取（发布侧聚合文件名契约）', text: 'Invoke-WebRequest -Uri "$base/checksums.txt"' },
     {
       desc: 'latest 源顺序（镜像优先，同一数组字面量内）',
       text: `$bases = @('${POLICY.mirrorBase}', '${ghReleases}/latest/download')`,
@@ -86,6 +89,7 @@ export function checkBuildBinary(src: string): string[] {
     { desc: '版本化产物命名模板', text: '`anyplane-v${version}-${platformArch}.${ext}`' },
     { desc: '别名产物命名模板', text: '`anyplane-${platformArch}.${ext}`' },
     { desc: '扩展名映射（win→zip / 其余→tar.gz）', text: "const ext = isWin ? 'zip' : 'tar.gz'" },
+    { desc: 'per-target checksums 命名（release.yml 的 cat glob 与之配对）', text: '`checksums-${platformArch}.txt`' },
   ])
   // target 白名单正则必须认 POLICY 里的每个 platformArch（允许它是超集——arm64 属「可构建未发布」）
   const m = src.match(/\/\^bun-\(([^)]+)\)-\(([^)]+)\)\$\//)
@@ -98,6 +102,14 @@ export function checkBuildBinary(src: string): string[] {
     }
   }
   return problems
+}
+
+/** 发布侧聚合：cat 的 glob 与 build-binary 的 per-target 命名配对，输出名 checksums.txt 是
+ *  安装脚本与镜像白名单共同依赖的发布契约 */
+export function checkReleaseYml(src: string): string[] {
+  return missing(src, [
+    { desc: 'checksums 聚合（glob 配对 + 发布文件名）', text: 'cat dist/checksums-*.txt > dist/checksums.txt' },
+  ])
 }
 
 /** 镜像白名单功能探测：POLICY 派生的每条路由都必须映射到期望的 GitHub upstream */
@@ -133,6 +145,7 @@ if (import.meta.main) {
     { path: 'site/install.ps1', check: checkInstallPs1 },
     { path: 'server/src/updateCheck.ts', check: checkUpdateCheck },
     { path: 'scripts/build-binary.ts', check: checkBuildBinary },
+    { path: '.github/workflows/release.yml', check: checkReleaseYml },
   ]
   const all: string[] = []
   for (const f of files) {
@@ -143,8 +156,8 @@ if (import.meta.main) {
   if (all.length > 0) {
     console.error(`[check-install-sources] 下载链路策略漂移（${all.length} 处）：`)
     for (const p of all) console.error(`  ${p}`)
-    console.error('[check-install-sources] 策略正本在本脚本 POLICY；改下载链路任一处须同步镜像白名单/构建命名/安装脚本/版本检测并更新 POLICY。')
+    console.error('[check-install-sources] 策略正本在本脚本 POLICY；改下载链路任一处须同步镜像白名单/构建命名/安装脚本/版本检测/发布聚合并更新 POLICY。')
     process.exit(1)
   }
-  console.log('[check-install-sources] 镜像路由 / 资产命名 / 源顺序 四处一致。')
+  console.log('[check-install-sources] 镜像路由 / 资产命名 / 源顺序 / checksums 契约 各处一致。')
 }
