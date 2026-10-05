@@ -6,17 +6,13 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { argValue, failWith } from './arg-lib'
 
 export {}
 
-function argValue(name: string): string | null {
-  const i = process.argv.indexOf(`--${name}`)
-  return i >= 0 ? (process.argv[i + 1] ?? null) : null
-}
-
+// 保持 function 声明形态：CFA 只认函数声明的 never 返回做调用后收窄（const 箭头不吃）
 function fail(msg: string): never {
-  console.error(`[smoke] FAIL: ${msg}`)
-  process.exit(1)
+  failWith('smoke', msg)
 }
 
 // 绝对化：spawn 带 cwd=scratch，相对 exe 会按 scratch 解析

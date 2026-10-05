@@ -16,20 +16,16 @@ import { createHash } from 'node:crypto'
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import { parseSemver } from '../server/src/updateCheck'
+import { argValue, failWith } from './arg-lib'
 
 export {}
 
 // import.meta.dir 是 scripts/ 自身，仓库根是其上一级
 const root = import.meta.dir.replace(/[/\\][^/\\]+$/, '')
 
-function argValue(name: string): string | null {
-  const i = process.argv.indexOf(`--${name}`)
-  return i >= 0 ? (process.argv[i + 1] ?? null) : null
-}
-
+// 保持 function 声明形态：CFA 只认函数声明的 never 返回做调用后收窄（const 箭头不吃）
 function fail(msg: string): never {
-  console.error(`[build-binary] ${msg}`)
-  process.exit(1)
+  failWith('build-binary', msg)
 }
 
 const target = argValue('target') ?? fail('缺少 --target（bun-windows-x64 / bun-linux-x64）')
@@ -127,7 +123,9 @@ copyFileSync(versioned, alias)
 function sha256(path: string): string {
   return createHash('sha256').update(readFileSync(path)).digest('hex')
 }
-const lines = [versioned, alias].map((p) => `${sha256(p)}  ${basename(p)}`)
+// alias 是 versioned 的逐字节拷贝（上面 copyFileSync）——哈希一次，两行共用
+const digest = sha256(versioned)
+const lines = [versioned, alias].map((p) => `${digest}  ${basename(p)}`)
 writeFileSync(join(outdir, `checksums-${platformArch}.txt`), `${lines.join('\n')}\n`)
 
 for (const l of lines) console.log(`[build-binary] ${l}`)

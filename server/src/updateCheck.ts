@@ -77,14 +77,18 @@ export function statePath(): string {
   return join(ccDataDir(), 'update-check.json')
 }
 
-async function fetchNpmLatest(timeoutMs = FETCH_MS): Promise<string | null> {
+/** fetch JSON + 超时中止的统一骨架：两渠道共用，失败语义一致（静默 null，不阻塞启动） */
+async function fetchJson(
+  url: string,
+  timeoutMs: number,
+  headers?: Record<string, string>,
+): Promise<unknown | null> {
   const ac = new AbortController()
   const timer = setTimeout(() => ac.abort(), timeoutMs)
   try {
-    const res = await fetch(REGISTRY_LATEST, { signal: ac.signal })
+    const res = await fetch(url, { signal: ac.signal, headers })
     if (!res.ok) return null
-    const body = (await res.json()) as { version?: unknown }
-    return typeof body.version === 'string' && parseSemver(body.version) ? body.version : null
+    return await res.json()
   } catch {
     return null
   } finally {
@@ -92,24 +96,19 @@ async function fetchNpmLatest(timeoutMs = FETCH_MS): Promise<string | null> {
   }
 }
 
+async function fetchNpmLatest(timeoutMs = FETCH_MS): Promise<string | null> {
+  const body = (await fetchJson(REGISTRY_LATEST, timeoutMs)) as { version?: unknown } | null
+  return body && typeof body.version === 'string' && parseSemver(body.version) ? body.version : null
+}
+
 async function fetchLatestJson(url: string, timeoutMs: number): Promise<string | null> {
-  const ac = new AbortController()
-  const timer = setTimeout(() => ac.abort(), timeoutMs)
-  try {
-    const res = await fetch(url, {
-      signal: ac.signal,
-      // GitHub API 强制 User-Agent；只要 tag_name，不碰 drafts/prerelease（latest 端点本身排除）
-      headers: { 'User-Agent': 'anyplane', Accept: 'application/vnd.github+json' },
-    })
-    if (!res.ok) return null
-    const body = (await res.json()) as { tag_name?: unknown }
-    const tag = typeof body.tag_name === 'string' ? body.tag_name.replace(/^v/, '') : ''
-    return parseSemver(tag) ? tag : null
-  } catch {
-    return null
-  } finally {
-    clearTimeout(timer)
-  }
+  // GitHub API 强制 User-Agent；只要 tag_name，不碰 drafts/prerelease（latest 端点本身排除）
+  const body = (await fetchJson(url, timeoutMs, {
+    'User-Agent': 'anyplane',
+    Accept: 'application/vnd.github+json',
+  })) as { tag_name?: unknown } | null
+  const tag = body && typeof body.tag_name === 'string' ? body.tag_name.replace(/^v/, '') : ''
+  return parseSemver(tag) ? tag : null
 }
 
 /** native 渠道：镜像优先（CF 边缘，大陆稳定），GitHub API 直连兜底。失败语义与 npm 渠道一致（静默） */

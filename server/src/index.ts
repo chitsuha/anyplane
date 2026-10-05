@@ -25,7 +25,7 @@ import { pushStatus } from './hub/status'
 import type { WSData } from './hub/types'
 import { log } from './log'
 import { isOwnServerProcess, takeoverStaleListeners } from './portTakeover'
-import { isStandaloneBinary, pkgRoot } from './pkgRoot'
+import { pkgRoot, standaloneOwnExe } from './pkgRoot'
 import { createProcessLifecycle, installProcessHandlers } from './processLifecycle'
 import { sessionNameOf } from './push/fanout'
 import { initInbox } from './push/inbox'
@@ -201,9 +201,8 @@ async function bindServer(): Promise<ReturnType<typeof Bun.serve<WSData>>> {
     const addrInUse = msg.includes('EADDRINUSE') || (e as { code?: string }).code === 'EADDRINUSE'
     if (!addrInUse) throw e
     log.error(`[anyplane] :${config.port} 已被占用，尝试接管本仓库残留进程…`)
-    // standalone 产物的 cmdline 不含 src/index.ts：改用 exe 全等识别同一安装二进制的残留
-    const ownExe = isStandaloneBinary() ? process.execPath : null
-    if ((await takeoverStaleListeners(config.port, (desc) => isOwnServerProcess(desc, undefined, ownExe))) !== 'freed') throw e
+    // standalone 产物的 cmdline 不含 src/index.ts：ownExe 触发 exe 全等识别（源码态恒 null）
+    if ((await takeoverStaleListeners(config.port, (desc) => isOwnServerProcess(desc, undefined, standaloneOwnExe()))) !== 'freed') throw e
     log.info(`[anyplane] :${config.port} 残留已清理，重新绑定`)
     return createServer()
   }

@@ -15,7 +15,7 @@ import { join } from 'node:path'
 import { detectProtocol, isOwnGatewayProcess, modeCookie, parseRequestUrl, pickMode, type Mode } from './gateway-lib'
 import { loadAnyplaneConfigFile } from '../server/src/config'
 import { describePid, listListenPids, terminatePids } from '../server/src/portTakeover'
-import { isStandaloneBinary } from '../server/src/pkgRoot'
+import { standaloneOwnExe } from '../server/src/pkgRoot'
 import { ensurePrivateDir, errorMessage, escapeHtml as htmlEscape } from '../server/src/util'
 
 type GatewayCfg = {
@@ -460,8 +460,8 @@ async function replaceStaleGateway(ports: number[]): Promise<void> {
   const seen = new Set<number>()
   const own: number[] = []
   const foreign: Array<{ pid: number; cmd: string; port: number }> = []
-  // standalone 产物 cmdline 不含 scripts/gateway.ts：改用 exe 全等 + argv 含 gateway 识别
-  const ownExe = isStandaloneBinary() ? process.execPath : null
+  // standalone 产物 cmdline 不含 scripts/gateway.ts：ownExe 触发 exe 全等 + argv 含 gateway 识别（源码态恒 null）
+  const ownExe = standaloneOwnExe()
   for (const port of ports) {
     const pids = await listListenPids(port)
     if (pids === null) {
