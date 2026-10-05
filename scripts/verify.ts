@@ -1,4 +1,4 @@
-// 提交前本地闸：依次跑 lockfile URL 闸 → typecheck → lint → bun test。
+// 提交前本地闸：依次跑 lockfile URL 闸 → 下载链路一致性闸 → typecheck → lint → bun test。
 // 不是 CI——CI 另有 Windows 矩阵、e2e-mock、build、docker（见 AGENTS.md）。
 // 纯 Bun 实现、零 shell 语法——Windows / Linux / macOS 同一行为
 //（本项目本就全平台统一 Bun >= 1.4.0 门槛）。
@@ -25,6 +25,7 @@ if (!hasSupportedBunVersion() && process.env.ANYPLANE_ALLOW_UNSAFE_BUN !== '1') 
 type Step = { name: string; args: string[] }
 const steps: Step[] = [
   { name: 'lockfile', args: ['run', 'check:lockfile'] },
+  { name: 'install-sources', args: ['run', 'check:install-sources'] },
   { name: 'typecheck', args: ['run', 'typecheck'] },
   { name: 'lint', args: ['run', 'lint'] },
   { name: 'test', args: ['test'] },

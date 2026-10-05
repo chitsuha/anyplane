@@ -57,6 +57,7 @@
     "test": "bun test",
     "verify": "bun scripts/verify.ts",
     "check:lockfile": "bun scripts/check-lockfile.ts",
+    "check:install-sources": "bun scripts/check-install-sources.ts",
     "typecheck": "tsc --noEmit",
     "metrics": "bun scripts/complexity-report.ts",
     "lint": "biome ci .",
