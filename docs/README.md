@@ -13,6 +13,7 @@
 | [release-notes/](release-notes/) | 每版本详版 Release notes（CI `--notes-file` 消费；版本 bump 提交必须同 commit 带上，缺失流水线失败） |
 | [drift.md](drift.md) | 协议漂移周报（issue）的评估结论与代办归档，长期维护 |
 | [complexity-baseline.md](complexity-baseline.md) | 巨石文件/神组件的定性裁决基线与裁决日志（倒序，长期维护），配套 `scripts/complexity-report.ts` 定量探测与周三 CI 周报 |
+| [test-coverage-baseline.md](test-coverage-baseline.md) | 测试覆盖的红线守护状态与缺口裁决基线（长期维护），配套 `bun test --coverage` 无状态探测；不设百分比阈值闸 |
 | [ROADMAP.md](ROADMAP.md) | **只留未来时**：待排期方向、决策依据、明确不做的记录 |
 
 ## 交付档案（[delivered.md](delivered.md)）
